@@ -1,0 +1,82 @@
+name: Xiaobingjia Neon Database Backup
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    # 每周日 UTC 18:00
+    # 新加坡时间和北京时间：每周一凌晨 02:00
+    - cron: "0 18 * * 0"
+
+jobs:
+  backup:
+    name: Backup and encrypt Neon database
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Create PostgreSQL backup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "错误：没有配置 DATABASE_URL"
+            exit 1
+          fi
+
+          FILE="xiaobingjia-neon-$(date -u +%Y%m%d-%H%M%S).dump"
+
+          docker run --rm \
+            -e DATABASE_URL \
+            -v "$GITHUB_WORKSPACE:/backup" \
+            postgres:18 \
+            pg_dump \
+              --no-owner \
+              --no-acl \
+              --format=custom \
+              --file="/backup/$FILE" \
+              "$DATABASE_URL"
+
+          if [ ! -s "$GITHUB_WORKSPACE/$FILE" ]; then
+            echo "错误：数据库备份文件为空或不存在"
+            exit 1
+          fi
+
+          echo "BACKUP_FILE=$FILE" >> "$GITHUB_ENV"
+
+      - name: Encrypt database backup
+        env:
+          BACKUP_ENCRYPTION_PASSWORD: ${{ secrets.BACKUP_ENCRYPTION_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${BACKUP_ENCRYPTION_PASSWORD:-}" ]; then
+            echo "错误：没有配置备份加密密码"
+            exit 1
+          fi
+
+          openssl enc -aes-256-cbc \
+            -salt \
+            -pbkdf2 \
+            -iter 600000 \
+            -in "$BACKUP_FILE" \
+            -out "$BACKUP_FILE.enc" \
+            -pass env:BACKUP_ENCRYPTION_PASSWORD
+
+          if [ ! -s "$BACKUP_FILE.enc" ]; then
+            echo "错误：加密文件生成失败"
+            exit 1
+          fi
+
+          rm -f "$BACKUP_FILE"
+
+          echo "加密备份成功"
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaobingjia-neon-backup-${{ github.run_id }}
+          path: "*.dump.enc"
+          if-no-files-found: error
+          retention-days: 28
