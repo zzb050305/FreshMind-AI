@@ -78,7 +78,7 @@ def create_app():
                         """
                         ALTER TABLE users
                         ADD COLUMN is_super_admin
-                        BOOLEAN NOT NULL DEFAULT 0
+                        BOOLEAN NOT NULL DEFAULT FALSE
                         """
                     )
                 )
@@ -104,7 +104,7 @@ def create_app():
                     text(
                         """
                         UPDATE users
-                        SET is_super_admin = 0
+                        SET is_super_admin = FALSE
                         """
                     )
                 )
