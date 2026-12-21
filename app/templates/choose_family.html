@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}选择家庭 - 小冰家{% endblock %}
+
+{% block content %}
+
+<style>
+.choose-family-page {
+    max-width: 560px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 55px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.choose-family-header {
+    text-align: center;
+    margin-bottom: 38px;
+}
+
+.choose-family-icon {
+    font-size: 58px;
+    margin-bottom: 16px;
+}
+
+.choose-family-header h1 {
+    color: #2F8F62;
+    font-size: 36px;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+
+.choose-family-header p {
+    color: #929b95;
+    font-size: 16px;
+    margin: 0;
+}
+
+.choose-family-option {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 23px 20px;
+    margin-bottom: 18px;
+    border: 1px solid #edf1ed;
+    border-radius: 20px;
+    background: white;
+    box-shadow: 0 5px 18px rgba(30,70,45,0.04);
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.2s;
+}
+
+.choose-family-option:hover {
+    border-color: #b8ddc6;
+    box-shadow: 0 8px 22px rgba(30,70,45,0.09);
+    transform: translateY(-2px);
+}
+
+.choose-family-option-icon {
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 17px;
+    background: #EAF5EE;
+    font-size: 29px;
+}
+
+.choose-family-option-content {
+    flex: 1;
+}
+
+.choose-family-option-content h3 {
+    color: #34443a;
+    font-size: 19px;
+    font-weight: 800;
+    margin: 0 0 7px;
+}
+
+.choose-family-option-content p {
+    color: #929b95;
+    font-size: 15px;
+    margin: 0;
+    line-height: 1.6;
+}
+
+.choose-family-arrow {
+    color: #aab8ae;
+    font-size: 25px;
+}
+
+.choose-family-footer {
+    text-align: center;
+    margin-top: 20px;
+    color: #a0aaa3;
+    font-size: 14px;
+}
+
+@media (max-width: 480px) {
+    .choose-family-page {
+        padding: 35px 16px;
+    }
+
+    .choose-family-option {
+        padding: 20px 16px;
+        gap: 14px;
+    }
+}
+</style>
+
+<div class="choose-family-page">
+
+    <header class="choose-family-header">
+        <div class="choose-family-icon">🏡</div>
+        <h1>欢迎来到小冰家</h1>
+        <p>选择一种方式，开启你的家庭食材管理之旅</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <a href="{{ url_for('main.create_family') }}"
+       class="choose-family-option">
+
+        <div class="choose-family-option-icon">🏠</div>
+
+        <div class="choose-family-option-content">
+            <h3>创建一个家庭</h3>
+            <p>创建属于自己的家庭，邀请家人一起管理食材。</p>
+        </div>
+
+        <span class="choose-family-arrow">›</span>
+    </a>
+
+    <a href="{{ url_for('main.join_family') }}"
+       class="choose-family-option">
+
+        <div class="choose-family-option-icon">👨‍👩‍👧‍👦</div>
+
+        <div class="choose-family-option-content">
+            <h3>加入已有家庭</h3>
+            <p>输入家人分享的邀请码，加入已有家庭。</p>
+        </div>
+
+        <span class="choose-family-arrow">›</span>
+    </a>
+
+    <div class="choose-family-footer">
+        一个家庭，一起珍惜每一份食材
+    </div>
+
+</div>
+
+{% endblock %}

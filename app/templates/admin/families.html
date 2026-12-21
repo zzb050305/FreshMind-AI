@@ -1,0 +1,106 @@
+
+{% extends "admin/base.html" %}
+
+{% block title %}家庭管理 - 小冰家{% endblock %}
+
+{% block content %}
+
+<h1 class="page-heading">家庭管理</h1>
+<p class="page-description">查看系统中所有家庭，并管理每个家庭的库存食材。</p>
+
+<div class="panel">
+
+    <form class="search-form" method="GET">
+        <input
+            type="text"
+            name="keyword"
+            value="{{ keyword }}"
+            placeholder="搜索家庭名称"
+        >
+
+        <button type="submit" class="btn btn-primary">搜索</button>
+
+        {% if keyword %}
+            <a href="{{ url_for('admin.families') }}" class="btn btn-muted">重置</a>
+        {% endif %}
+    </form>
+
+    {% if pagination.items %}
+    <table>
+        <thead>
+            <tr>
+                <th>家庭 ID</th>
+                <th>家庭名称</th>
+                <th>家庭创建者</th>
+                <th>成员数量</th>
+                <th>食材数量</th>
+                <th>邀请码</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for family in pagination.items %}
+            <tr>
+                <td>{{ family.id }}</td>
+
+                <td>
+                    <a
+                        href="{{ url_for('admin.family_ingredients', family_id=family.id) }}"
+                        style="color:#27865a;font-weight:600;text-decoration:none;"
+                    >
+                        {{ family.name }}
+                    </a>
+                </td>
+
+                <td>
+                    {% if family.owner %}
+                        {{ family.owner.username }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+
+                <td>{{ family.members|length }}</td>
+
+                <td>{{ family.ingredients|length }}</td>
+
+                <td>{{ family.invite_code }}</td>
+
+                <td>{{ family.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+
+                <td>
+                    <a
+                        href="{{ url_for('admin.family_ingredients', family_id=family.id) }}"
+                        class="btn btn-primary"
+                    >
+                        管理食材
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="pagination">
+        {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.families', page=pagination.prev_num, keyword=keyword) }}">上一页</a>
+        {% endif %}
+
+        <span class="current">
+            第 {{ pagination.page }} / {{ pagination.pages or 1 }} 页
+        </span>
+
+        {% if pagination.has_next %}
+            <a href="{{ url_for('admin.families', page=pagination.next_num, keyword=keyword) }}">下一页</a>
+        {% endif %}
+    </div>
+
+    {% else %}
+        <div class="empty-state">暂时没有家庭记录。</div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

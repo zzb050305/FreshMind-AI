@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}加入家庭 - 小冰家{% endblock %}
+
+{% block content %}
+
+<style>
+.join-family-page {
+    max-width: 560px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 45px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.join-family-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.join-family-icon {
+    font-size: 58px;
+    margin-bottom: 16px;
+}
+
+.join-family-header h1 {
+    color: #2F8F62;
+    font-size: 36px;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+
+.join-family-header p {
+    color: #929b95;
+    font-size: 16px;
+    margin: 0;
+}
+
+.join-family-card {
+    padding: 26px 23px;
+    background: white;
+    border: 1px solid #edf1ed;
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(30,70,45,0.05);
+}
+
+.join-family-label {
+    display: block;
+    color: #34443a;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.join-family-input {
+    width: 100%;
+    padding: 14px 15px;
+    border: 1px solid #e2eae4;
+    border-radius: 13px;
+    outline: none;
+    font-size: 16px;
+    transition: border-color 0.2s;
+}
+
+.join-family-input::placeholder {
+    font-size: 14px;
+}
+
+.join-family-input:focus {
+    border-color: #2F8F62;
+    box-shadow: 0 0 0 3px rgba(47,143,98,0.09);
+}
+
+.join-family-tip {
+    color: #929b95;
+    font-size: 14px;
+    margin-top: 10px;
+    line-height: 1.7;
+}
+
+.join-family-submit {
+    width: 100%;
+    margin-top: 24px;
+    padding: 14px;
+    border: none;
+    border-radius: 13px;
+    background: #2F8F62;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.join-family-submit:hover {
+    background: #267950;
+}
+
+.join-family-back {
+    display: block;
+    text-align: center;
+    margin-top: 23px;
+    color: #929b95;
+    text-decoration: none;
+    font-size: 15px;
+}
+
+.join-family-back:hover {
+    color: #2F8F62;
+}
+
+@media (max-width: 480px) {
+    .join-family-page {
+        padding: 30px 16px;
+    }
+
+    .join-family-card {
+        padding: 23px 18px;
+    }
+}
+</style>
+
+<div class="join-family-page">
+
+    <header class="join-family-header">
+        <div class="join-family-icon">👨‍👩‍👧‍👦</div>
+        <h1>加入已有家庭</h1>
+        <p>输入家人分享的邀请码，加入他们的家庭</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="join-family-card">
+
+        <form method="POST">
+
+            <label for="invite_code" class="join-family-label">
+                家庭邀请码
+            </label>
+
+            <input
+                type="text"
+                id="invite_code"
+                name="invite_code"
+                class="join-family-input"
+                placeholder="请输入家庭邀请码"
+                maxlength="30"
+                required
+                autofocus
+                autocomplete="off"
+            >
+
+            <p class="join-family-tip">
+                请向家庭创建者获取邀请码。加入成功后，你将成为该家庭的普通成员。
+            </p>
+
+            <button type="submit" class="join-family-submit">
+                确认加入家庭
+            </button>
+
+        </form>
+
+    </div>
+
+    <a href="{{ url_for('main.choose_family') }}"
+       class="join-family-back">
+        ← 返回上一步
+    </a>
+
+</div>
+
+{% endblock %}

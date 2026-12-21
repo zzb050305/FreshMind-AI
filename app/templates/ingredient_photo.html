@@ -1,0 +1,693 @@
+
+{% extends "base.html" %}
+
+{% block title %}拍照识别食材 - 小冰家{% endblock %}
+
+{% block content %}
+<style>
+.ingredient-photo-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.ingredient-photo-heading {
+    min-width: 0;
+    flex: 1;
+}
+
+.ingredient-photo-heading h1 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #2F8F62;
+    margin: 0 0 8px;
+    line-height: 1.35;
+}
+
+.ingredient-photo-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    min-height: 36px;
+    border: 1px solid #DCE8DF;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #2F8F62;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.ingredient-photo-back:hover {
+    background: #EAF5EE;
+    color: #2F8F62;
+}
+
+.ingredient-photo-input {
+    width: 100%;
+    padding: 12px;
+    border: 1px dashed #75B798;
+    border-radius: 12px;
+    background: #F8FBF8;
+}
+
+.ingredient-photo-field {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #DCE8DF;
+    border-radius: 9px;
+    background: #FFFFFF;
+    box-sizing: border-box;
+    font-size: 15px;
+}
+
+.ingredient-photo-card {
+    background: #FFFFFF;
+    border: 1px solid #E5EEE8;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+}
+
+.ingredient-photo-label {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+@media (max-width: 480px) {
+    .ingredient-photo-heading h1 {
+        font-size: 24px;
+    }
+
+    .ingredient-photo-header {
+        align-items: flex-start;
+    }
+
+    .ingredient-photo-back {
+        margin-top: 2px;
+    }
+}
+</style>
+
+<div class="app-container ingredient-container">
+    <header class="top-header ingredient-photo-header">
+        <div class="ingredient-photo-heading">
+            <h1>📷 拍照识别食材</h1>
+            <p style="font-size: 15px; color: #8A9990; margin: 0;">
+                上传食材照片，AI 帮你识别并整理库存
+            </p>
+        </div>
+
+        <a href="{{ url_for('main.ingredients') }}"
+           class="ingredient-photo-back">
+            返回
+        </a>
+    </header>
+
+    <section class="section-block">
+        <div style="background: #EAF5EE; border-radius: 16px; padding: 16px; margin-bottom: 20px;">
+            <strong style="color: #2F8F62;">识别说明</strong>
+            <p style="margin: 8px 0 0; color: #52665A; font-size: 14px; line-height: 1.7;">
+                AI 会根据照片识别食材名称并推荐分类。数量只是估算建议，实际数量请自行核对。
+                图片无法准确判断重量和保质期，所有结果都需要你确认后才会加入库存。
+            </p>
+        </div>
+
+        <div style="background: white; border: 1px solid #E5EEE8; border-radius: 18px; padding: 18px;">
+            <label for="ingredientImage"
+                   style="display: block; font-weight: 700; margin-bottom: 12px;">
+                选择或拍摄食材照片
+            </label>
+
+            <input
+                id="ingredientImage"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                class="ingredient-photo-input"
+            >
+
+            <div id="previewContainer" style="display: none; margin-top: 16px;">
+                <img id="imagePreview"
+                     alt="待识别的食材照片"
+                     style="width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: #F5F8F5;">
+            </div>
+
+            <button id="recognizeButton"
+                    type="button"
+                    class="ingredient-primary-button"
+                    style="width: 100%; margin-top: 16px; border: none; cursor: pointer;">
+                开始识别
+            </button>
+
+            <p id="recognizeStatus"
+               role="status"
+               style="margin: 12px 0 0; font-size: 14px; color: #8A9990;"></p>
+        </div>
+    </section>
+
+    <section id="resultSection" class="section-block" style="display: none;">
+        <div class="section-heading">
+            <h3>识别结果核对</h3>
+        </div>
+
+        <p style="font-size: 14px; color: #8A9990; line-height: 1.6;">
+            请检查每项食材。名称、数量、单位和分类均可修改；不需要的项目可以删除。
+        </p>
+
+        <div id="ingredientResults"></div>
+
+        <div style="background: white; border: 1px solid #E5EEE8; border-radius: 16px; padding: 16px; margin-top: 16px;">
+            <h4 style="font-size: 17px; font-weight: 700; margin-bottom: 14px;">
+                入库信息
+            </h4>
+
+            <label for="storageLocation" style="display: block; margin-bottom: 6px; font-weight: 600;">
+                存放位置
+            </label>
+
+            <select id="storageLocation"
+                    class="ingredient-photo-field"
+                    style="margin-bottom: 14px;">
+                <option value="">请选择存放位置</option>
+                <option value="冷藏室">冷藏室</option>
+                <option value="冷冻室">冷冻室</option>
+                <option value="常温区">常温区</option>
+            </select>
+
+            <label for="purchaseDate" style="display: block; margin-bottom: 6px; font-weight: 600;">
+                购买日期
+            </label>
+
+            <input id="purchaseDate"
+                   type="date"
+                   class="ingredient-photo-field"
+                   style="margin-bottom: 14px;">
+
+            <label for="expiryDate" style="display: block; margin-bottom: 6px; font-weight: 600;">
+                保质期至（选填）
+            </label>
+
+            <input id="expiryDate"
+                   type="date"
+                   class="ingredient-photo-field">
+
+            <p style="font-size: 13px; color: #8A9990; margin: 8px 0 0; line-height: 1.6;">
+                如果包装没有标注日期，或无法确定保质期，可以留空。不要根据照片猜测日期。
+            </p>
+        </div>
+
+        <button id="saveButton"
+                type="button"
+                class="ingredient-primary-button"
+                style="width: 100%; margin-top: 18px; border: none; cursor: pointer;">
+            确认加入库存
+        </button>
+
+        <p id="saveStatus"
+           role="status"
+           style="margin-top: 12px; font-size: 14px;"></p>
+    </section>
+</div>
+
+<script>
+(function () {
+    const imageInput = document.getElementById("ingredientImage");
+    const previewContainer = document.getElementById("previewContainer");
+    const imagePreview = document.getElementById("imagePreview");
+    const recognizeButton = document.getElementById("recognizeButton");
+    const recognizeStatus = document.getElementById("recognizeStatus");
+    const resultSection = document.getElementById("resultSection");
+    const resultsContainer = document.getElementById("ingredientResults");
+    const saveButton = document.getElementById("saveButton");
+    const saveStatus = document.getElementById("saveStatus");
+
+    const categories = [
+        "蔬菜水果",
+        "肉禽蛋类",
+        "水产海鲜",
+        "乳制品",
+        "主食粮油",
+        "饮料零食",
+        "调味品",
+        "其他"
+    ];
+
+    const units = [
+        "克", "千克", "斤", "个", "根", "颗",
+        "只", "袋", "盒", "瓶", "包", "罐"
+    ];
+
+    let recognizedItems = [];
+    let previewUrl = null;
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            }[char];
+        });
+    }
+
+    function showMessage(element, message, isError) {
+        element.textContent = message;
+        element.style.color = isError ? "#C0392B" : "#2F8F62";
+    }
+
+    imageInput.addEventListener("change", function () {
+        const file = imageInput.files && imageInput.files[0];
+
+        resultSection.style.display = "none";
+        recognizedItems = [];
+        resultsContainer.innerHTML = "";
+        showMessage(recognizeStatus, "", false);
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+
+        if (!file) {
+            previewContainer.style.display = "none";
+            return;
+        }
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            imageInput.value = "";
+            previewContainer.style.display = "none";
+            showMessage(
+                recognizeStatus,
+                "请选择 JPG、PNG 或 WEBP 格式的图片。",
+                true
+            );
+            return;
+        }
+
+        if (file.size > 8 * 1024 * 1024) {
+            imageInput.value = "";
+            previewContainer.style.display = "none";
+            showMessage(
+                recognizeStatus,
+                "图片不能超过 8MB，请重新选择。",
+                true
+            );
+            return;
+        }
+
+        previewUrl = URL.createObjectURL(file);
+        imagePreview.src = previewUrl;
+        previewContainer.style.display = "block";
+    });
+
+    function renderItems() {
+        resultsContainer.innerHTML = "";
+
+        recognizedItems.forEach(function (item, index) {
+            const card = document.createElement("div");
+            card.className = "ingredient-photo-card";
+
+            const categoryOptions = categories.map(function (category) {
+                return `
+                    <option value="${escapeHtml(category)}"
+                        ${item.category === category ? "selected" : ""}>
+                        ${escapeHtml(category)}
+                    </option>
+                `;
+            }).join("");
+
+            const unitOptions = [
+                '<option value="">请选择单位</option>'
+            ].concat(
+                units.map(function (unit) {
+                    return `
+                        <option value="${escapeHtml(unit)}"
+                            ${item.unit === unit ? "selected" : ""}>
+                            ${escapeHtml(unit)}
+                        </option>
+                    `;
+                })
+            ).join("");
+
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <strong style="font-size:16px;">食材 ${index + 1}</strong>
+
+                    <button type="button"
+                            data-remove="${index}"
+                            style="border:0; background:#FFF0EE; color:#C0392B; border-radius:8px; padding:7px 12px;">
+                        删除
+                    </button>
+                </div>
+
+                <label class="ingredient-photo-label">食材名称</label>
+                <input data-field="name"
+                       data-index="${index}"
+                       value="${escapeHtml(item.name)}"
+                       maxlength="80"
+                       class="ingredient-photo-field"
+                       style="margin-bottom:12px;">
+
+                <label class="ingredient-photo-label">分类</label>
+                <select data-field="category"
+                        data-index="${index}"
+                        class="ingredient-photo-field"
+                        style="margin-bottom:12px;">
+                    ${categoryOptions}
+                </select>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div>
+                        <label class="ingredient-photo-label">数量</label>
+                        <input data-field="quantity"
+                               data-index="${index}"
+                               type="number"
+                               min="0.01"
+                               max="100000"
+                               step="0.01"
+                               value="${escapeHtml(item.quantity)}"
+                               placeholder="请填写实际数量"
+                               class="ingredient-photo-field">
+                    </div>
+
+                    <div>
+                        <label class="ingredient-photo-label">单位</label>
+                        <select data-field="unit"
+                                data-index="${index}"
+                                class="ingredient-photo-field">
+                            ${unitOptions}
+                        </select>
+                    </div>
+                </div>
+
+                <p style="font-size:12px; color:#8A9990; margin:10px 0 0;">
+                    AI 识别置信度：${escapeHtml(item.confidence ?? "未提供")}。
+                    数量仅供参考，请按实际情况修改。
+                </p>
+            `;
+
+            resultsContainer.appendChild(card);
+        });
+
+        if (recognizedItems.length === 0) {
+            resultsContainer.innerHTML = `
+                <div style="padding:18px; text-align:center; color:#8A9990;">
+                    暂无食材，请重新上传照片识别。
+                </div>
+            `;
+        }
+    }
+
+    function updateItemField(target) {
+        const index = Number(target.dataset.index);
+        const field = target.dataset.field;
+
+        if (
+            !field ||
+            !Number.isInteger(index) ||
+            !recognizedItems[index]
+        ) {
+            return;
+        }
+
+        recognizedItems[index][field] = target.value;
+    }
+
+    resultsContainer.addEventListener("input", function (event) {
+        updateItemField(event.target);
+    });
+
+    resultsContainer.addEventListener("change", function (event) {
+        updateItemField(event.target);
+    });
+
+    resultsContainer.addEventListener("click", function (event) {
+        const button = event.target.closest("[data-remove]");
+
+        if (!button) {
+            return;
+        }
+
+        const index = Number(button.dataset.remove);
+
+        recognizedItems.splice(index, 1);
+        renderItems();
+    });
+
+    recognizeButton.addEventListener("click", async function () {
+        const file = imageInput.files && imageInput.files[0];
+
+        if (!file) {
+            showMessage(
+                recognizeStatus,
+                "请先拍摄或选择一张食材照片。",
+                true
+            );
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        recognizeButton.disabled = true;
+        recognizeButton.textContent = "正在识别，请稍候…";
+
+        showMessage(
+            recognizeStatus,
+            "正在分析图片，请不要关闭页面。",
+            false
+        );
+
+        resultSection.style.display = "none";
+
+        try {
+            const response = await fetch(
+                "{{ url_for('main.ingredient_photo_recognize') }}",
+                {
+                    method: "POST",
+                    body: formData,
+                    credentials: "same-origin"
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "识别失败，请稍后重试。"
+                );
+            }
+
+            recognizedItems = Array.isArray(data.items)
+                ? data.items.map(function (item) {
+                    return {
+                        name: item.name || "",
+                        category: categories.includes(item.category)
+                            ? item.category
+                            : "其他",
+                        quantity: item.quantity ?? "",
+                        unit: units.includes(item.unit)
+                            ? item.unit
+                            : "",
+                        confidence: item.confidence ?? "未提供"
+                    };
+                })
+                : [];
+
+            renderItems();
+            resultSection.style.display = "block";
+
+            showMessage(
+                recognizeStatus,
+                data.message || "识别完成，请核对结果。",
+                false
+            );
+
+            resultSection.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            showMessage(
+                recognizeStatus,
+                error.message || "识别失败，请检查网络后重试。",
+                true
+            );
+        } finally {
+            recognizeButton.disabled = false;
+            recognizeButton.textContent = "开始识别";
+        }
+    });
+
+    saveButton.addEventListener("click", async function () {
+        if (recognizedItems.length === 0) {
+            showMessage(
+                saveStatus,
+                "没有可以入库的食材，请先识别照片。",
+                true
+            );
+            return;
+        }
+
+        const storageLocation =
+            document.getElementById("storageLocation").value;
+
+        const purchaseDate =
+            document.getElementById("purchaseDate").value;
+
+        const expiryDate =
+            document.getElementById("expiryDate").value;
+
+        if (!storageLocation) {
+            showMessage(saveStatus, "请先选择食材存放位置。", true);
+            return;
+        }
+
+        if (!purchaseDate) {
+            showMessage(saveStatus, "请填写购买日期。", true);
+            return;
+        }
+
+        if (expiryDate && expiryDate < purchaseDate) {
+            showMessage(
+                saveStatus,
+                "保质期日期不能早于购买日期。",
+                true
+            );
+            return;
+        }
+
+        const items = recognizedItems.map(function (item) {
+            return {
+                name: String(item.name || "").trim(),
+                category: item.category,
+                quantity: item.quantity,
+                unit: item.unit,
+                storage_location: storageLocation,
+                purchase_date: purchaseDate,
+                expiry_date: expiryDate || null
+            };
+        });
+
+        for (const item of items) {
+            if (!item.name) {
+                showMessage(saveStatus, "请填写所有食材名称。", true);
+                return;
+            }
+
+            if (!categories.includes(item.category)) {
+                showMessage(saveStatus, "请检查食材分类。", true);
+                return;
+            }
+
+            if (!units.includes(item.unit)) {
+                showMessage(saveStatus, "请为每项食材选择单位。", true);
+                return;
+            }
+
+            const quantity = Number(item.quantity);
+
+            if (
+                !Number.isFinite(quantity) ||
+                quantity <= 0 ||
+                quantity > 100000
+            ) {
+                showMessage(
+                    saveStatus,
+                    "请填写大于 0 且不超过 100000 的有效数量。",
+                    true
+                );
+                return;
+            }
+
+            item.quantity = quantity;
+        }
+
+        if (!window.confirm(
+            "确认将核对后的 " + items.length +
+            " 项食材加入当前家庭库存吗？"
+        )) {
+            return;
+        }
+
+        saveButton.disabled = true;
+        saveButton.textContent = "正在保存…";
+
+        showMessage(
+            saveStatus,
+            "正在加入家庭库存，请稍候。",
+            false
+        );
+
+        try {
+            const response = await fetch(
+                "{{ url_for('main.ingredient_photo_save') }}",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify({ items: items })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "保存失败，请稍后重试。"
+                );
+            }
+
+            showMessage(
+                saveStatus,
+                data.message || "食材已成功加入库存。",
+                false
+            );
+
+            window.location.href =
+                data.redirect_url ||
+                "{{ url_for('main.ingredients') }}";
+
+        } catch (error) {
+            showMessage(
+                saveStatus,
+                error.message || "保存失败，请检查网络后重试。",
+                true
+            );
+
+            saveButton.disabled = false;
+            saveButton.textContent = "确认加入库存";
+        }
+    });
+
+    const today = new Date();
+
+    const localToday = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+
+    document.getElementById("purchaseDate").value = localToday;
+})();
+</script>
+{% endblock %}

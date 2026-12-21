@@ -1,0 +1,1047 @@
+{% extends "base.html" %}
+
+{% block title %}食材统计分析 - 小冰家{% endblock %}
+
+{% block content %}
+
+<style>
+.statistics-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 110px;
+    color: #34443a;
+}
+
+.statistics-header {
+    margin-bottom: 24px;
+}
+
+.statistics-header h1 {
+    font-size: 36px;
+    font-weight: 800;
+    color: #2F8F62;
+    margin: 0 0 8px;
+}
+
+.statistics-header p {
+    font-size: 16px;
+    color: #929b95;
+    margin: 0;
+}
+
+.statistics-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+    color: #2F8F62;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.statistics-back:hover {
+    color: #267950;
+}
+
+.statistics-section {
+    margin-bottom: 26px;
+}
+
+.statistics-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.statistics-section-title h2 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #34443a;
+    margin: 0;
+}
+
+.statistics-section-subtitle {
+    font-size: 14px;
+    color: #929b95;
+    margin: 6px 0 0;
+}
+
+/* 数据概览 */
+
+.statistics-overview {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.statistics-overview-card {
+    padding: 20px 18px;
+    background: #fff;
+    border: 1px solid #edf1ed;
+    border-radius: 18px;
+    box-shadow: 0 5px 18px rgba(30,70,45,0.04);
+}
+
+.statistics-overview-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #929b95;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.statistics-overview-icon {
+    font-size: 21px;
+}
+
+.statistics-overview-value {
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 800;
+    color: #2F8F62;
+}
+
+.statistics-overview-unit {
+    font-size: 14px;
+    font-weight: 500;
+    color: #929b95;
+    margin-left: 4px;
+}
+
+/* 通用卡片 */
+
+.statistics-card {
+    padding: 22px;
+    background: #fff;
+    border: 1px solid #edf1ed;
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(30,70,45,0.04);
+}
+
+/* 分类和分区统计 */
+
+.statistics-progress-list {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+}
+
+.statistics-progress-item {
+    width: 100%;
+}
+
+.statistics-progress-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 9px;
+}
+
+.statistics-progress-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #34443a;
+}
+
+.statistics-progress-count {
+    font-size: 15px;
+    font-weight: 800;
+    color: #2F8F62;
+    white-space: nowrap;
+}
+
+.statistics-progress-track {
+    width: 100%;
+    height: 10px;
+    overflow: hidden;
+    background: #edf4ef;
+    border-radius: 20px;
+}
+
+.statistics-progress-fill {
+    height: 100%;
+    min-width: 0;
+    background: linear-gradient(90deg, #75B798, #2F8F62);
+    border-radius: 20px;
+    transition: width 0.3s ease;
+}
+
+/* 分区卡片 */
+
+.statistics-location-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.statistics-location-card {
+    padding: 20px 12px;
+    text-align: center;
+    background: #F6FAF7;
+    border-radius: 16px;
+}
+
+.statistics-location-icon {
+    font-size: 27px;
+    margin-bottom: 9px;
+}
+
+.statistics-location-name {
+    font-size: 14px;
+    color: #718078;
+    margin-bottom: 8px;
+}
+
+.statistics-location-count {
+    font-size: 25px;
+    font-weight: 800;
+    color: #2F8F62;
+}
+
+.statistics-location-unit {
+    font-size: 13px;
+    color: #929b95;
+    margin-left: 3px;
+}
+
+/* 消耗趋势 */
+
+.statistics-period-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 4px;
+    background: #F1F6F2;
+    border-radius: 12px;
+}
+
+.statistics-period-tab {
+    padding: 8px 15px;
+    border-radius: 9px;
+    color: #718078;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.statistics-period-tab.active {
+    background: #2F8F62;
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(47,143,98,0.16);
+}
+
+.statistics-period-tab:hover {
+    color: #2F8F62;
+}
+
+.statistics-period-tab.active:hover {
+    color: #fff;
+}
+
+.statistics-trend-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px;
+    margin-bottom: 22px;
+    background: #F1F8F3;
+    border-radius: 14px;
+}
+
+.statistics-trend-summary-icon {
+    font-size: 25px;
+}
+
+.statistics-trend-summary-text {
+    font-size: 14px;
+    color: #718078;
+}
+
+.statistics-trend-summary-value {
+    font-size: 23px;
+    font-weight: 800;
+    color: #2F8F62;
+    margin-right: 4px;
+}
+
+.statistics-chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 5px;
+    height: 190px;
+    padding: 10px 0 0;
+    border-bottom: 1px solid #e9efea;
+}
+
+.statistics-chart-item {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.statistics-chart-value {
+    font-size: 12px;
+    font-weight: 700;
+    color: #718078;
+    min-height: 16px;
+}
+
+.statistics-chart-bar-area {
+    width: 100%;
+    height: 130px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.statistics-chart-bar {
+    width: 65%;
+    max-width: 32px;
+    min-height: 3px;
+    background: linear-gradient(180deg, #75B798, #2F8F62);
+    border-radius: 7px 7px 2px 2px;
+    transition: height 0.3s ease;
+}
+
+.statistics-chart-label {
+    font-size: 11px;
+    color: #929b95;
+    white-space: nowrap;
+}
+
+.statistics-chart-note {
+    margin-top: 14px;
+    font-size: 13px;
+    color: #929b95;
+    text-align: center;
+}
+
+/* 消耗排行 */
+
+.statistics-ranking-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.statistics-ranking-item {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 16px 0;
+    border-bottom: 1px solid #f0f2f0;
+}
+
+.statistics-ranking-item:first-child {
+    padding-top: 4px;
+}
+
+.statistics-ranking-item:last-child {
+    border-bottom: none;
+    padding-bottom: 4px;
+}
+
+.statistics-ranking-number {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #EAF5EE;
+    color: #2F8F62;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.statistics-ranking-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.statistics-ranking-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #34443a;
+    margin-bottom: 4px;
+}
+
+.statistics-ranking-unit {
+    font-size: 13px;
+    color: #929b95;
+}
+
+.statistics-ranking-quantity {
+    font-size: 17px;
+    font-weight: 800;
+    color: #2F8F62;
+    white-space: nowrap;
+}
+
+/* 食材提醒 */
+
+.statistics-alert-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.statistics-alert-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #f0f2f0;
+}
+
+.statistics-alert-item:last-child {
+    border-bottom: none;
+}
+
+.statistics-alert-info {
+    min-width: 0;
+}
+
+.statistics-alert-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #34443a;
+    margin-bottom: 5px;
+}
+
+.statistics-alert-detail {
+    font-size: 13px;
+    color: #929b95;
+}
+
+.statistics-alert-tag {
+    flex-shrink: 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #FFF4E8;
+    color: #D18A45;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.statistics-alert-tag.expired {
+    background: #FFF0EF;
+    color: #D66B64;
+}
+
+.statistics-alert-tag.low {
+    background: #F1F6F2;
+    color: #2F8F62;
+}
+
+/* 空状态 */
+
+.statistics-empty {
+    padding: 25px 15px;
+    text-align: center;
+    color: #929b95;
+    font-size: 14px;
+}
+
+.statistics-empty-icon {
+    font-size: 30px;
+    margin-bottom: 9px;
+}
+
+.statistics-empty-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #718078;
+    margin-bottom: 6px;
+}
+
+.statistics-empty p {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* 底部说明 */
+
+.statistics-footer {
+    margin-top: 20px;
+    padding: 15px;
+    background: #F6FAF7;
+    border-radius: 14px;
+    color: #929b95;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* 移动端 */
+
+@media (max-width: 600px) {
+    .statistics-page {
+        padding: 20px 14px 110px;
+    }
+
+    .statistics-header h1 {
+        font-size: 36px;
+    }
+
+    .statistics-overview-card {
+        padding: 17px 14px;
+    }
+
+    .statistics-overview-value {
+        font-size: 25px;
+    }
+
+    .statistics-card {
+        padding: 18px 15px;
+    }
+
+    .statistics-location-grid {
+        gap: 8px;
+    }
+
+    .statistics-location-card {
+        padding: 16px 6px;
+    }
+
+    .statistics-location-icon {
+        font-size: 24px;
+    }
+
+    .statistics-location-name {
+        font-size: 13px;
+    }
+
+    .statistics-location-count {
+        font-size: 22px;
+    }
+
+    .statistics-chart {
+        gap: 2px;
+    }
+
+    .statistics-chart-label {
+        font-size: 10px;
+    }
+
+    .statistics-chart-bar {
+        width: 75%;
+    }
+}
+
+@media (max-width: 360px) {
+    .statistics-overview {
+        gap: 8px;
+    }
+
+    .statistics-overview-card {
+        padding: 15px 11px;
+    }
+
+    .statistics-overview-label {
+        font-size: 13px;
+    }
+
+    .statistics-period-tab {
+        padding: 8px 11px;
+    }
+}
+</style>
+
+<div class="statistics-page">
+
+    <!-- 返回个人中心 -->
+    <a href="{{ url_for('main.profile') }}" class="statistics-back">
+        ← 返回我的
+    </a>
+
+    <!-- 页面标题 -->
+    <header class="statistics-header">
+        <h1>食材统计</h1>
+        <p>了解家庭库存情况，让每一份食材都物尽其用</p>
+    </header>
+
+    <!-- 数据概览 -->
+    <section class="statistics-section">
+
+        <div class="statistics-section-title">
+            <h2>数据概览</h2>
+        </div>
+
+        <div class="statistics-overview">
+
+            <div class="statistics-overview-card">
+                <div class="statistics-overview-label">
+                    <span class="statistics-overview-icon">🥬</span>
+                    食材种类
+                </div>
+
+                <div class="statistics-overview-value">
+                    {{ total_count }}
+                    <span class="statistics-overview-unit">种</span>
+                </div>
+            </div>
+
+            <div class="statistics-overview-card">
+                <div class="statistics-overview-label">
+                    <span class="statistics-overview-icon">⏰</span>
+                    即将过期
+                </div>
+
+                <div class="statistics-overview-value">
+                    {{ expiring_count }}
+                    <span class="statistics-overview-unit">种</span>
+                </div>
+            </div>
+
+            <div class="statistics-overview-card">
+                <div class="statistics-overview-label">
+                    <span class="statistics-overview-icon">⚠️</span>
+                    已经
+                    过期
+                </div>
+
+                <div class="statistics-overview-value">
+                    {{ expired_count }}
+                    <span class="statistics-overview-unit">种</span>
+                </div>
+            </div>
+
+            <div class="statistics-overview-card">
+                <div class="statistics-overview-label">
+                    <span class="statistics-overview-icon">📦</span>
+                    库存不足
+                </div>
+
+                <div class="statistics-overview-value">
+                    {{ low_stock_count }}
+                    <span class="statistics-overview-unit">种</span>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- 食材分类统计 -->
+    <section class="statistics-section">
+
+        <div class="statistics-section-title">
+            <h2>食材分类统计</h2>
+        </div>
+
+        <div class="statistics-card">
+
+            {% if total_count > 0 %}
+
+            <div class="statistics-progress-list">
+
+                {% for item in category_stats %}
+
+                <div class="statistics-progress-item">
+
+                    <div class="statistics-progress-info">
+                        <span class="statistics-progress-name">
+                            {{ item.name }}
+                        </span>
+
+                        <span class="statistics-progress-count">
+                            {{ item.count }} 种
+                        </span>
+                    </div>
+
+                    <div class="statistics-progress-track">
+                        <div class="statistics-progress-fill"
+                             style="width: {{ (item.count / total_count * 100) | round(1) }}%;">
+                        </div>
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            {% else %}
+
+            <div class="statistics-empty">
+                <div class="statistics-empty-icon">🥬</div>
+                <div class="statistics-empty-title">还没有食材数据</div>
+                <p>添加食材后，这里会显示分类统计。</p>
+            </div>
+
+            {% endif %}
+
+        </div>
+    </section>
+
+    <!-- 冰箱分区统计 -->
+    <section class="statistics-section">
+
+        <div class="statistics-section-title">
+            <h2>冰箱分区统计</h2>
+        </div>
+
+        <div class="statistics-location-grid">
+
+            {% for item in location_stats %}
+
+            <div class="statistics-location-card">
+
+                <div class="statistics-location-icon">
+                    {% if item.name == "冷藏室" %}
+                        ❄️
+                    {% elif item.name == "冷冻室" %}
+                        🧊
+                    {% else %}
+                        🏠
+                    {% endif %}
+                </div>
+
+                <div class="statistics-location-name">
+                    {{ item.name }}
+                </div>
+
+                <div>
+                    <span class="statistics-location-count">
+                        {{ item.count }}
+                    </span>
+                    <span class="statistics-location-unit">种</span>
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+    </section>
+
+    <!-- 消耗趋势 -->
+    <section class="statistics-section">
+
+        <div class="statistics-section-title">
+            <div>
+                <h2>食材消耗趋势</h2>
+                <p class="statistics-section-subtitle">
+                    按每天的消耗记录次数统计
+                </p>
+            </div>
+
+            <div class="statistics-period-tabs">
+
+                <a href="{{ url_for('main.ingredient_statistics', period='7') }}"
+                   class="statistics-period-tab {% if period == '7' %}active{% endif %}">
+                    近7天
+                </a>
+
+                <a href="{{ url_for('main.ingredient_statistics', period='30') }}"
+                   class="statistics-period-tab {% if period == '30' %}active{% endif %}">
+                    近30天
+                </a>
+
+            </div>
+        </div>
+
+        <div class="statistics-card">
+
+            <div class="statistics-trend-summary">
+
+                <div class="statistics-trend-summary-icon">📈</div>
+
+                <div class="statistics-trend-summary-text">
+                    <div>
+                        <span class="statistics-trend-summary-value">
+                            {{ period_consumption_count }}
+                        </span>
+                        次消耗记录
+                    </div>
+
+                    <div>
+                        最近{{ period_days }}天的食材消耗情况
+                    </div>
+                </div>
+
+            </div>
+
+            {% if period_consumption_count > 0 %}
+
+            <div class="statistics-chart">
+
+                {% set chart_max = trend_counts|max if trend_counts else 1 %}
+
+                {% for count in trend_counts %}
+
+                <div class="statistics-chart-item">
+
+                    <div class="statistics-chart-value">
+                        {% if count > 0 %}
+                            {{ count }}
+                        {% endif %}
+                    </div>
+
+                    <div class="statistics-chart-bar-area">
+
+                        <div class="statistics-chart-bar"
+                             style="height: {{ (count / chart_max * 100) if chart_max > 0 else 0 }}%;">
+                        </div>
+
+                    </div>
+
+                    <div class="statistics-chart-label">
+                        {{ trend_labels[loop.index0] }}
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="statistics-chart-note">
+                柱形越高，表示当天记录的食材消耗次数越多
+            </div>
+
+            {% else %}
+
+            <div class="statistics-empty">
+                <div class="statistics-empty-icon">📊</div>
+                <div class="statistics-empty-title">暂无消耗记录</div>
+                <p>记录食材消耗后，这里会生成趋势图。</p>
+            </div>
+
+            {% endif %}
+
+        </div>
+    </section>
+
+    <!-- 消耗排行 -->
+    <section class="statistics-section">
+
+        <div class="statistics-section-title">
+            <div>
+                <h2>食材消耗排行</h2>
+                <p class="statistics-section-subtitle">
+                    最近{{ period_days }}天消耗数量较多的食材
+                </p>
+            </div>
+        </div>
+
+        <div class="statistics-card">
+
+            {% if consumption_ranking %}
+
+            <div class="statistics-ranking-list">
+
+                {% for item in consumption_ranking %}
+
+                <div class="statistics-ranking-item">
+
+                    <div class="statistics-ranking-number">
+                        {{ loop.index }}
+                    </div>
+
+                    <div class="statistics-ranking-info">
+                        <div class="statistics-ranking-name">
+                            {{ item.name }}
+                        </div>
+
+                        <div class="statistics-ranking-unit">
+                            单位：{{ item.unit }}
+                        </div>
+                    </div>
+
+                    <div class="statistics-ranking-quantity">
+                        {{ format_quantity(item.quantity) }} {{ item.unit }}
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            {% else %}
+
+            <div class="statistics-empty">
+                <div class="statistics-empty-icon">🍽️</div>
+                <div class="statistics-empty-title">暂无消耗排行</div>
+                <p>记录食材消耗后，这里会展示消耗数量排行。</p>
+            </div>
+
+            {% endif %}
+
+        </div>
+    </section>
+
+    <!-- 过期食材提醒 -->
+    <section class="statistics-section">
+
+        <div class="statistics-section-title">
+            <h2>食材保质期提醒</h2>
+        </div>
+
+        <div class="statistics-card">
+
+            {% if expired_ingredients or expiring_ingredients %}
+
+            <div class="statistics-alert-list">
+
+                {% for item in expired_ingredients %}
+
+                <div class="statistics-alert-item">
+
+                    <div class="statistics-alert-info">
+                        <div class="statistics-alert-name">
+                            {{ item.name }}
+                        </div>
+
+                        <div class="statistics-alert-detail">
+                            {{ format_quantity(item.quantity) }} {{ item.unit }}
+                            · 到期日期：{{ item.expiry_date.strftime('%Y-%m-%d') }}
+                        </div>
+                    </div>
+
+                    <span class="statistics-alert-tag expired">
+                        已过期
+                    </span>
+
+                </div>
+
+                {% endfor %}
+
+                {% for item in expiring_ingredients %}
+
+                <div class="statistics-alert-item">
+
+                    <div class="statistics-alert-info">
+                        <div class="statistics-alert-name">
+                            {{ item.name }}
+                        </div>
+
+                        <div class="statistics-alert-detail">
+                            {{ format_quantity(item.quantity) }} {{ item.unit }}
+                            · 到期日期：{{ item.expiry_date.strftime('%Y-%m-%d') }}
+                        </div>
+                    </div>
+
+                    <span class="statistics-alert-tag">
+                        {% if item.expiry_date == today %}
+                            今天到期
+                        {% else %}
+                            即将过期
+                        {% endif %}
+                    </span>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            {% else %}
+
+            <div class="statistics-empty">
+                <div class="statistics-empty-icon">🌱</div>
+                <div class="statistics-empty-title">目前没有过期或临期食材</div>
+                <p>当前家庭食材保质期情况良好。</p>
+            </div>
+
+            {% endif %}
+
+        </div>
+    </section>
+
+    <!-- 库存不足提醒 -->
+    <section class="statistics-section">
+
+        <div class="statistics-section-title">
+            <h2>库存不足提醒</h2>
+        </div>
+
+        <div class="statistics-card">
+
+            {% if low_stock_ingredients %}
+
+            <div class="statistics-alert-list">
+
+                {% for item in low_stock_ingredients %}
+
+                <div class="statistics-alert-item">
+
+                    <div class="statistics-alert-info">
+                        <div class="statistics-alert-name">
+                            {{ item.name }}
+                        </div>
+
+                        <div class="statistics-alert-detail">
+                            {{ item.storage_location }}
+                            · 当前剩余
+                            {{ format_quantity(item.quantity) }} {{ item.unit }}
+                        </div>
+                    </div>
+
+                    <span class="statistics-alert-tag low">
+                        库存不足
+                    </span>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            {% else %}
+
+            <div class="statistics-empty">
+                <div class="statistics-empty-icon">📦</div>
+                <div class="statistics-empty-title">目前没有库存不足的食材</div>
+                <p>库存情况良好，记得及时更新食材数量。</p>
+            </div>
+
+            {% endif %}
+
+        </div>
+    </section>
+
+    <!-- 数据说明 -->
+    <div class="statistics-footer">
+        统计说明：所有数据仅来自当前家庭。食材种类按食材记录数量统计；
+        消耗排行仅合并名称和单位均相同的记录，不会自动换算不同单位。
+    </div>
+
+</div>
+
+<!-- 底部导航 -->
+<nav class="bottom-nav">
+
+    <a class="nav-item" href="{{ url_for('main.index') }}">
+        <span>🏠</span>首页
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.storage_zones') }}">
+        <span>❄️</span>分区
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.ingredients') }}">
+        <span>🥬</span>食材
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.recipes') }}">
+        <span>🍳</span>食谱
+    </a>
+
+    <a class="nav-item active" href="{{ url_for('main.profile') }}">
+        <span>👤</span>我的
+    </a>
+
+</nav>
+
+{% endblock %}

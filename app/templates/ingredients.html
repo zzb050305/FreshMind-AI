@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}食材管理 - 小冰家{% endblock %}
+
+{% block content %}
+<div class="app-container ingredient-container">
+
+    <header class="top-header">
+        <div>
+            <h1 style="font-size: 36px; font-weight: 800; color: #2F8F62; margin-bottom: 12px; text-align: left;">
+                食材管理
+            </h1>
+            <p style="font-size: 16px; color: #8A9990; margin: 0; text-align: left;">
+                {{ family.name }} · 共同管理家庭库存
+            </p>
+        </div>
+
+        <a href="{{ url_for('main.index') }}" class="ingredient-back">⌂</a>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="ingredient-summary">
+        <div>
+            <span style="font-size: 16px;">当前食材</span>
+            <strong>{{ ingredients|length }}</strong>
+        </div>
+        <div class="ingredient-summary-icon">🥬</div>
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <h3>全部食材</h3>
+            <a href="{{ url_for('main.add_ingredient') }}" class="ingredient-add-link">
+                + 添加食材
+            </a>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+            <a href="{{ url_for('main.ingredient_photo') }}"
+               class="ingredient-edit-button"
+               style="display: inline-block; text-decoration: none; padding: 10px 16px;">
+                📷 拍照识别食材
+            </a>
+
+            <a href="{{ url_for('main.consumption_history') }}"
+               class="ingredient-edit-button"
+               style="display: inline-block; text-decoration: none; padding: 10px 16px;">
+                📋 查看消耗历史
+            </a>
+        </div>
+
+        {% if ingredients %}
+        <div class="ingredient-list">
+            {% for item in ingredients %}
+            <article class="ingredient-card">
+
+                <div class="ingredient-card-icon">
+                    {% if item.category == "蔬菜水果" %}🥬
+                    {% elif item.category == "肉禽蛋类" %}🥩
+                    {% elif item.category == "水产海鲜" %}🐟
+                    {% elif item.category == "乳制品" %}🥛
+                    {% elif item.category == "主食粮油" %}🍚
+                    {% elif item.category == "饮料零食" %}🥤
+                    {% elif item.category == "调味品" %}🧂
+                    {% else %}🥗{% endif %}
+                </div>
+
+                <div class="ingredient-card-info">
+                    <h4 style="font-size: 18px; font-weight: 800;">
+                        {{ item.name }}
+                    </h4>
+
+                    <p style="font-size: 15px;">
+                        {{ item.category }} ·
+                        {{ format_quantity(item.quantity) }}
+                        {{ item.unit }}
+                    </p>
+
+                    <div class="ingredient-meta" style="font-size: 14px;">
+                        <span>📍 {{ item.storage_location or '未设置位置' }}</span>
+
+                        {% if item.expiry_date %}
+                        <span>📅 保质期至 {{ item.expiry_date.strftime('%Y-%m-%d') }}</span>
+                        {% else %}
+                        <span>未填写保质期</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="ingredient-card-actions">
+
+                    <a href="{{ url_for('main.consume_ingredient', ingredient_id=item.id) }}"
+                       class="ingredient-edit-button"
+                       style="text-decoration: none;">
+                        消耗
+                    </a>
+
+                    <a
+                        href="{{ url_for('main.edit_ingredient', ingredient_id=item.id) }}"
+                        class="ingredient-edit-button"
+                    >
+                        编辑
+                    </a>
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('main.delete_ingredient', ingredient_id=item.id) }}"
+                        onsubmit="return confirm('确定要删除「{{ item.name }}」吗？删除后无法恢复。');"
+                    >
+                        <button type="submit" class="ingredient-delete-button">
+                            删除
+                        </button>
+                    </form>
+                </div>
+
+            </article>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="empty-card ingredient-empty">
+            <div class="empty-icon">🥗</div>
+            <h4>冰箱还没有食材</h4>
+            <p>添加第一份食材，开始管理家庭库存吧。</p>
+            <a href="{{ url_for('main.add_ingredient') }}" class="ingredient-primary-button">
+                + 添加第一份食材
+            </a>
+        </div>
+        {% endif %}
+    </section>
+
+    <nav class="bottom-nav">
+        <a class="nav-item" href="{{ url_for('main.index') }}">
+            <span>🏠</span>
+            首页
+        </a>
+        <a class="nav-item" href="{{ url_for('main.storage_zones') }}">
+            <span>❄️</span>
+            分区
+        </a>
+        <a class="nav-item active" href="{{ url_for('main.ingredients') }}">
+            <span>🥬</span>
+            食材
+        </a>
+        <a class="nav-item" href="{{ url_for('main.recipes') }}">
+            <span>🍳</span>
+            食谱
+        </a>
+        <a class="nav-item" href="{{ url_for('main.profile') }}">
+            <span>👤</span>
+            我的
+        </a>
+    </nav>
+
+</div>
+{% endblock %}

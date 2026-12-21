@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}冰箱分区 - 小冰家{% endblock %}
+
+{% block content %}
+<div class="app-container ingredient-container">
+    <header class="top-header">
+        <div>
+            <h1 style="font-size: 36px; font-weight: 800; color: #2F8F62; margin-bottom: 12px;">
+                冰箱分区
+            </h1>
+            <p style="font-size: 16px; color: #929b95; font-weight: 400; margin: 0; text-align: left;">
+                {{ family.name }} · 按存放位置查看家庭食材
+            </p>
+        </div>
+        <a href="{{ url_for('main.index') }}" class="header-back-link">返回首页</a>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <section class="ingredient-summary">
+        <div>
+            <span class="summary-label" style="font-size: 16px;">当前家庭食材总数</span>
+            <strong>{{ fridge_ingredients|length + freezer_ingredients|length + room_ingredients|length }}</strong>
+            <span class="summary-unit">件</span>
+        </div>
+        <a href="{{ url_for('main.ingredients') }}" class="ingredient-primary-button">查看全部食材</a>
+    </section>
+
+    <!-- 冷藏室 -->
+    <section class="section-block">
+        <div class="section-heading">
+            <h2>🧊 冷藏室</h2>
+            <span style="font-size: 15px;">{{ fridge_ingredients|length }} 种食材</span>
+        </div>
+
+        {% if fridge_ingredients %}
+            <div class="ingredient-list">
+                {% for item in fridge_ingredients %}
+                    <article class="ingredient-card">
+                        <div class="ingredient-card-icon">🥬</div>
+                        <div class="ingredient-card-info">
+                            <h3 style="font-size: 18px; font-weight: 800;">{{ item.name }}</h3>
+                            <p style="font-size: 15px;">{{ item.category or '未分类' }} · {{ format_quantity(item.quantity) }} {{ item.unit }}</p>
+                            <div class="ingredient-meta" style="font-size: 14px;">
+                                <span>📍 冷藏室</span>
+                                {% if item.expiry_date %}
+                                    <span>📅 保质期至 {{ item.expiry_date.strftime('%Y-%m-%d') }}</span>
+                                {% else %}
+                                    <span>📅 未设置保质期</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="ingredient-card-actions">
+                            <a href="{{ url_for('main.consume_ingredient', ingredient_id=item.id) }}" class="ingredient-edit-button">消耗</a>
+                            <a href="{{ url_for('main.edit_ingredient', ingredient_id=item.id) }}" class="ingredient-edit-button">编辑</a>
+                            <form method="POST" action="{{ url_for('main.delete_ingredient', ingredient_id=item.id) }}" onsubmit="return confirm('确定删除这项食材吗？');">
+                                <button type="submit" class="ingredient-delete-button">删除</button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-card ingredient-empty">
+                <div>🧊</div>
+                <p style="font-size: 15px;">冷藏室暂时没有食材</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- 冷冻室 -->
+    <section class="section-block">
+        <div class="section-heading">
+            <h2>❄️ 冷冻室</h2>
+            <span style="font-size: 15px;">{{ freezer_ingredients|length }} 种食材</span>
+        </div>
+
+        {% if freezer_ingredients %}
+            <div class="ingredient-list">
+                {% for item in freezer_ingredients %}
+                    <article class="ingredient-card">
+                        <div class="ingredient-card-icon">❄️</div>
+                        <div class="ingredient-card-info">
+                            <h3 style="font-size: 18px; font-weight: 800;">{{ item.name }}</h3>
+                            <p style="font-size: 15px;">{{ item.category or '未分类' }} · {{ format_quantity(item.quantity) }} {{ item.unit }}</p>
+                            <div class="ingredient-meta" style="font-size: 14px;">
+                                <span>📍 冷冻室</span>
+                                {% if item.expiry_date %}
+                                    <span>📅 保质期至 {{ item.expiry_date.strftime('%Y-%m-%d') }}</span>
+                                {% else %}
+                                    <span>📅 未设置保质期</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="ingredient-card-actions">
+                            <a href="{{ url_for('main.consume_ingredient', ingredient_id=item.id) }}" class="ingredient-edit-button">消耗</a>
+                            <a href="{{ url_for('main.edit_ingredient', ingredient_id=item.id) }}" class="ingredient-edit-button">编辑</a>
+                            <form method="POST" action="{{ url_for('main.delete_ingredient', ingredient_id=item.id) }}" onsubmit="return confirm('确定删除这项食材吗？');">
+                                <button type="submit" class="ingredient-delete-button">删除</button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-card ingredient-empty">
+                <div>❄️</div>
+                <p style="font-size: 15px;">冷冻室暂时没有食材</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- 常温区 -->
+    <section class="section-block">
+        <div class="section-heading">
+            <h2>🏠 常温区</h2>
+            <span style="font-size: 15px;">{{ room_ingredients|length }} 种食材</span>
+        </div>
+
+        {% if room_ingredients %}
+            <div class="ingredient-list">
+                {% for item in room_ingredients %}
+                    <article class="ingredient-card">
+                        <div class="ingredient-card-icon">🥫</div>
+                        <div class="ingredient-card-info">
+                            <h3 style="font-size: 18px; font-weight: 800;">{{ item.name }}</h3>
+                            <p style="font-size: 15px;">{{ item.category or '未分类' }} · {{ format_quantity(item.quantity) }} {{ item.unit }}</p>
+                            <div class="ingredient-meta" style="font-size: 14px;">
+                                <span>📍 常温区</span>
+                                {% if item.expiry_date %}
+                                    <span>📅 保质期至 {{ item.expiry_date.strftime('%Y-%m-%d') }}</span>
+                                {% else %}
+                                    <span>📅 未设置保质期</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="ingredient-card-actions">
+                            <a href="{{ url_for('main.consume_ingredient', ingredient_id=item.id) }}" class="ingredient-edit-button">消耗</a>
+                            <a href="{{ url_for('main.edit_ingredient', ingredient_id=item.id) }}" class="ingredient-edit-button">编辑</a>
+                            <form method="POST" action="{{ url_for('main.delete_ingredient', ingredient_id=item.id) }}" onsubmit="return confirm('确定删除这项食材吗？');">
+                                <button type="submit" class="ingredient-delete-button">删除</button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-card ingredient-empty">
+                <div>🏠</div>
+                <p style="font-size: 15px;">常温区暂时没有食材</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<nav class="bottom-nav">
+    <a class="nav-item" href="{{ url_for('main.index') }}">
+        <span>🏠</span>
+        首页
+    </a>
+    <a class="nav-item active" href="{{ url_for('main.storage_zones') }}">
+        <span>❄️</span>
+        分区
+    </a>
+    <a class="nav-item" href="{{ url_for('main.ingredients') }}">
+        <span>🥬</span>
+        食材
+    </a>
+    <a class="nav-item" href="{{ url_for('main.recipes') }}">
+        <span>🍳</span>
+        食谱
+    </a>
+    <a class="nav-item" href="{{ url_for('main.profile') }}">
+        <span>👤</span>
+        我的
+    </a>
+</nav>
+{% endblock %}

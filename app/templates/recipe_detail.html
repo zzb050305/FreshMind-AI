@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}{{ recipe.name }} - 小冰家{% endblock %}
+
+{% block content %}
+<div class="app-container ingredient-container">
+
+    <header class="top-header">
+        <div>
+            <h1 style="font-size: 36px; font-weight: 800; color: #2F8F62; margin-bottom: 12px;">
+                菜谱详情
+            </h1>
+            <p style="font-size: 16px; color: #8A9990; margin: 0;">
+                {{ family.name }} · 家庭智能菜谱
+            </p>
+        </div>
+
+        <a href="{{ url_for('main.recipes') }}" class="ingredient-back">←</a>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if recipe.image_url %}
+    <img src="{{ recipe.image_url }}"
+         alt="{{ recipe.name }}"
+         loading="lazy"
+         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+         style="width: 100%; height: 210px; object-fit: cover; border-radius: 16px; margin-bottom: 18px;">
+
+    <div style="height: 180px; background: #EAF5EE; border-radius: 16px; margin-bottom: 18px; display: none; align-items: center; justify-content: center; font-size: 55px;">
+        🍳
+    </div>
+    {% else %}
+    <div style="height: 180px; background: #EAF5EE; border-radius: 16px; margin-bottom: 18px; display: flex; align-items: center; justify-content: center; font-size: 55px;">
+        🍳
+    </div>
+    {% endif %}
+
+    <section class="section-block">
+
+        <h2 style="font-size: 24px; font-weight: 800; color: #26382F; margin-bottom: 10px;">
+            {{ recipe.name }}
+        </h2>
+
+        <p style="font-size: 15px; color: #718178; line-height: 1.8; margin-bottom: 16px;">
+            {{ recipe.description or '一道简单美味的家常菜。' }}
+        </p>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <span style="background: #EAF5EE; color: #2F8F62; padding: 8px 13px; border-radius: 20px; font-size: 14px;">
+                ⭐ {{ recipe.difficulty }}
+            </span>
+
+            <span style="background: #EAF5EE; color: #2F8F62; padding: 8px 13px; border-radius: 20px; font-size: 14px;">
+                ⏱ {{ recipe.cooking_time }} 分钟
+            </span>
+
+            <span style="background: #EAF5EE; color: #2F8F62; padding: 8px 13px; border-radius: 20px; font-size: 14px;">
+                🍽 默认 2 人份
+            </span>
+        </div>
+
+    </section>
+
+    <section class="section-block">
+
+        <div class="section-heading">
+            <h3>🥬 所需食材</h3>
+        </div>
+
+        <p style="font-size: 14px; color: #8A9990; margin-bottom: 14px;">
+            根据当前家庭库存自动核对，方便你提前准备。
+        </p>
+
+        {% for item in recipe_ingredients %}
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 12px; margin-bottom: 9px; border-radius: 11px; background: #F5F8F5;">
+
+            <div style="min-width: 0;">
+                <div style="font-size: 16px; font-weight: 700; color: #26382F;">
+                    {{ item.name }}
+                    {% if not item.required %}
+                    <span style="font-size: 13px; color: #8A9990; font-weight: 400;">（可选）</span>
+                    {% endif %}
+                </div>
+
+                <div style="font-size: 14px; color: #8A9990; margin-top: 5px;">
+                    需要：{{ item.quantity }} {{ item.unit }}
+                </div>
+
+                {% if item.available_quantity is not none %}
+                <div style="font-size: 13px; color: #8A9990; margin-top: 4px;">
+                    当前库存：{{ format_quantity(item.available_quantity) }} {{ item.unit }}
+                </div>
+                {% endif %}
+            </div>
+
+            <div style="flex-shrink: 0; text-align: right; font-size: 13px; font-weight: 700;">
+                {% if item.status == 'sufficient' %}
+                <span style="color: #2F8F62;">✓ 库存充足</span>
+                {% elif item.status == 'optional' %}
+                <span style="color: #8A9990;">按需准备</span>
+                {% else %}
+                <span style="color: #C17A35;">{{ item.status_text }}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+    </section>
+
+    {% if missing_ingredients %}
+    <section style="background: #FFF8E8; border: 1px solid #F3E4C5; border-radius: 14px; padding: 15px; margin-bottom: 18px;">
+
+        <h3 style="font-size: 17px; font-weight: 800; color: #A66B17; margin-bottom: 10px;">
+            🛒 需要准备的食材
+        </h3>
+
+        <p style="font-size: 14px; color: #9A793F; margin-bottom: 12px;">
+            以下主要食材库存不足，制作前记得补充。
+        </p>
+
+        {% for item in missing_ingredients %}
+        <div style="display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid #F1E5CE; font-size: 14px; color: #765B31;">
+            <span>{{ item.name }}</span>
+            <span>
+                还需准备
+                {{ format_quantity((item.quantity | float) - (item.available_quantity | float)) }}
+                {{ item.unit }}
+            </span>
+        </div>
+        {% endfor %}
+
+        <form
+            method="POST"
+            action="{{ url_for('shopping.add_recipe_shopping_items', recipe_id=recipe.id) }}"
+            style="margin-top: 15px;"
+        >
+            <button
+                type="submit"
+                class="ingredient-primary-button"
+                style="width: 100%; border: none; cursor: pointer;"
+            >
+                🛒 加入待采购清单
+            </button>
+        </form>
+
+    </section>
+    {% endif %}
+
+    <section class="section-block">
+
+        <div class="section-heading">
+            <h3>👩‍🍳 制作步骤</h3>
+        </div>
+
+        {% for step in steps %}
+        <div style="display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid #EDF1ED;">
+
+            <div style="flex-shrink: 0; width: 29px; height: 29px; border-radius: 50%; background: #EAF5EE; color: #2F8F62; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800;">
+                {{ loop.index }}
+            </div>
+
+            <p style="flex: 1; font-size: 15px; line-height: 1.8; color: #52675A; margin: 2px 0 0;">
+                {{ step }}
+            </p>
+
+        </div>
+        {% endfor %}
+
+    </section>
+
+    <div style="margin: 20px 0; display: flex; flex-direction: column; gap: 12px;">
+
+        <a href="{{ url_for('shopping.shopping_list') }}"
+           class="ingredient-edit-button"
+           style="display: block; text-align: center; text-decoration: none; padding: 12px;">
+            🛒 查看待采购清单
+        </a>
+
+        <a href="{{ url_for('main.recipes') }}"
+           class="ingredient-primary-button"
+           style="display: block; text-align: center; text-decoration: none;">
+            ← 返回菜谱推荐
+        </a>
+
+    </div>
+
+    <nav class="bottom-nav">
+        <a class="nav-item" href="{{ url_for('main.index') }}">
+            <span>🏠</span>
+            首页
+        </a>
+        <a class="nav-item" href="{{ url_for('main.storage_zones') }}">
+            <span>❄️</span>
+            分区
+        </a>
+        <a class="nav-item" href="{{ url_for('main.ingredients') }}">
+            <span>🥬</span>
+            食材
+        </a>
+        <a class="nav-item active" href="{{ url_for('main.recipes') }}">
+            <span>🍳</span>
+            食谱
+        </a>
+        <a class="nav-item" href="{{ url_for('main.profile') }}">
+            <span>👤</span>
+            我的
+        </a>
+    </nav>
+
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}AI 智能管家 - 小冰家{% endblock %}
+
+{% block content %}
+
+<div class="ai-chat-page">
+
+    <!-- 顶部导航 -->
+    <header class="ai-page-header">
+        <a href="{{ url_for('main.index') }}" class="ai-back-button">
+            ← 返回首页
+        </a>
+
+        <div class="ai-page-title">
+            <div class="ai-page-avatar">🥬</div>
+            <div>
+                <h1>AI 智能管家</h1>
+                <p>小冰家 · 你的家庭饮食助手</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- 聊天主体 -->
+    <main class="ai-chat-content">
+
+        <div class="ai-chat-welcome">
+            <div class="ai-welcome-avatar">🥬</div>
+
+            <h2>你好！我是小冰家的智能管家</h2>
+
+            <p>
+                我可以帮你查看家庭库存、关注食材保质期，
+                还可以根据冰箱里的食材推荐菜谱。
+            </p>
+        </div>
+
+        <!-- 常见问题 -->
+        <section class="ai-quick-questions">
+            <h3>你可以这样问我</h3>
+
+            <button type="button" class="ai-question-button"
+                    data-question="冰箱里现在有什么食材？">
+                🥬 冰箱里现在有什么食材？
+            </button>
+
+            <button type="button" class="ai-question-button"
+                    data-question="哪些食材快过期了？">
+                ⏰ 哪些食材快过期了？
+            </button>
+
+            <button type="button" class="ai-question-button"
+                    data-question="今天适合做什么菜？">
+                🍳 今天适合做什么菜？
+            </button>
+        </section>
+
+        <!-- 消息列表 -->
+        <div id="aiChatMessages" class="ai-page-messages">
+
+            <div class="ai-page-message assistant">
+                <div class="ai-message-avatar">🥬</div>
+
+                <div class="ai-page-bubble">
+                    你可以直接输入问题，我会根据小冰家当前家庭的食材库存为你解答。
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- 输入区域 -->
+    <footer class="ai-chat-footer">
+
+        <div class="ai-chat-input-wrapper">
+
+            <input
+                type="text"
+                id="aiChatInput"
+                class="ai-page-input"
+                placeholder="输入你想问的问题……"
+                maxlength="300"
+                autocomplete="off"
+            >
+
+            <button
+                type="button"
+                id="aiChatSend"
+                class="ai-page-send-button"
+            >
+                发送
+            </button>
+
+        </div>
+
+        <p class="ai-chat-footer-tip">
+            小冰家 · 让每一份食材，都被好好珍惜
+        </p>
+
+    </footer>
+
+</div>
+
+{% endblock %}

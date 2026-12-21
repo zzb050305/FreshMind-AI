@@ -1,0 +1,382 @@
+
+{% extends "admin/base.html" %}
+
+{% block title %}{{ family.name }}的食材管理 - 小冰家{% endblock %}
+
+{% block content %}
+
+<h1 class="page-heading">{{ family.name }} · 食材管理</h1>
+<p class="page-description">
+    管理当前家庭的全部库存食材。所有修改都会直接同步到该家庭的用户端库存。
+</p>
+
+<style>
+    .ingredient-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    .ingredient-total {
+        color: #738278;
+        font-size: 14px;
+    }
+
+    .ingredient-total strong {
+        color: #27865a;
+        font-size: 22px;
+        margin: 0 4px;
+    }
+
+    .filter-form {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+    }
+
+    .filter-form input,
+    .filter-form select {
+        min-width: 145px;
+        padding: 10px 12px;
+        border: 1px solid #dce5de;
+        border-radius: 7px;
+        background: white;
+        color: #26382f;
+    }
+
+    .filter-form input {
+        flex: 1;
+        min-width: 180px;
+    }
+
+    .ingredient-name {
+        font-weight: 600;
+        color: #30483a;
+    }
+
+    .ingredient-sub {
+        display: block;
+        margin-top: 4px;
+        color: #98a49c;
+        font-size: 12px;
+    }
+
+    .ingredient-status {
+        display: inline-block;
+        padding: 5px 9px;
+        border-radius: 20px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .status-normal {
+        color: #27865a;
+        background: #e7f5ec;
+    }
+
+    .status-expiring {
+        color: #a87921;
+        background: #fff5df;
+    }
+
+    .status-expired {
+        color: #bd5147;
+        background: #fff0ee;
+    }
+
+    .status-none {
+        color: #758279;
+        background: #edf1ee;
+    }
+
+    .action-group {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+    }
+
+    .action-group form {
+        margin: 0;
+    }
+
+    .ingredient-back {
+        margin-bottom: 16px;
+    }
+
+    @media (max-width: 700px) {
+        .filter-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .filter-form input {
+            grid-column: 1 / -1;
+        }
+    }
+</style>
+
+<div class="ingredient-back">
+    <a href="{{ url_for('admin.families') }}" class="btn btn-muted">
+        ← 返回家庭管理
+    </a>
+</div>
+
+<div class="panel">
+
+    <div class="ingredient-summary">
+        <div class="ingredient-total">
+            当前家庭库存食材：
+            <strong>{{ total_count }}</strong>
+            条
+        </div>
+
+        <a
+            href="{{ url_for('admin.add_family_ingredient', family_id=family.id) }}"
+            class="btn btn-primary"
+        >
+            + 新增食材
+        </a>
+    </div>
+
+    <form method="GET" class="filter-form">
+
+        <input
+            type="text"
+            name="keyword"
+            value="{{ keyword }}"
+            placeholder="搜索食材名称"
+        >
+
+        <select name="category">
+            <option value="">全部分类</option>
+            {% for item in categories %}
+                <option
+                    value="{{ item }}"
+                    {% if selected_category == item %}selected{% endif %}
+                >
+                    {{ item }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="location">
+            <option value="">全部存放位置</option>
+            {% for item in locations %}
+                <option
+                    value="{{ item }}"
+                    {% if selected_location == item %}selected{% endif %}
+                >
+                    {{ item }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="status">
+            <option value="">全部保质期状态</option>
+            <option value="normal" {% if selected_status == "normal" %}selected{% endif %}>正常</option>
+            <option value="expiring" {% if selected_status == "expiring" %}selected{% endif %}>即将过期</option>
+            <option value="expired" {% if selected_status == "expired" %}selected{% endif %}>已过期</option>
+            <option value="no_expiry" {% if selected_status == "no_expiry" %}selected{% endif %}>未设置保质期</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary">筛选</button>
+
+        <a
+            href="{{ url_for('admin.family_ingredients', family_id=family.id) }}"
+            class="btn btn-muted"
+        >
+            重置
+        </a>
+
+    </form>
+
+    {% if pagination.items %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>食材名称</th>
+                <th>分类</th>
+                <th>库存数量</th>
+                <th>购买日期</th>
+                <th>保质期</th>
+                <th>存放位置</th>
+                <th>状态</th>
+                <th>备注</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for ingredient in pagination.items %}
+            <tr>
+                <td>
+                    <span class="ingredient-name">{{ ingredient.name }}</span>
+                    <span class="ingredient-sub">ID：{{ ingredient.id }}</span>
+                </td>
+
+                <td>{{ ingredient.category or "其他" }}</td>
+
+                <td>
+                    <strong>{{ ingredient.quantity|round(2) }}</strong>
+                    {{ ingredient.unit }}
+                </td>
+
+                <td>
+                    {% if ingredient.purchase_date %}
+                        {{ ingredient.purchase_date.strftime("%Y-%m-%d") }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if ingredient.expiry_date %}
+                        {{ ingredient.expiry_date.strftime("%Y-%m-%d") }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+
+                <td>{{ ingredient.storage_location or "-" }}</td>
+
+                <td>
+                    <span
+                        class="ingredient-status status-pending"
+                        data-expiry="{{ ingredient.expiry_date.isoformat() if ingredient.expiry_date else '' }}"
+                    >计算中</span>
+                </td>
+
+                <td>{{ ingredient.remark or "-" }}</td>
+
+                <td>
+                    <div class="action-group">
+                        <a
+                            href="{{ url_for('admin.edit_family_ingredient', family_id=family.id, ingredient_id=ingredient.id) }}"
+                            class="btn btn-muted"
+                        >
+                            编辑
+                        </a>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('admin.delete_family_ingredient', family_id=family.id, ingredient_id=ingredient.id) }}"
+                            onsubmit="return confirm('确定删除食材「{{ ingredient.name }}」吗？删除后无法恢复。');"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ admin_csrf_token }}"
+                            >
+
+                            <button type="submit" class="btn btn-danger">
+                                删除
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="pagination">
+
+        {% if pagination.has_prev %}
+            <a href="{{ url_for(
+                'admin.family_ingredients',
+                family_id=family.id,
+                page=pagination.prev_num,
+                keyword=keyword,
+                category=selected_category,
+                location=selected_location,
+                status=selected_status
+            ) }}">上一页</a>
+        {% endif %}
+
+        <span class="current">
+            第 {{ pagination.page }} / {{ pagination.pages or 1 }} 页
+        </span>
+
+        {% if pagination.has_next %}
+            <a href="{{ url_for(
+                'admin.family_ingredients',
+                family_id=family.id,
+                page=pagination.next_num,
+                keyword=keyword,
+                category=selected_category,
+                location=selected_location,
+                status=selected_status
+            ) }}">下一页</a>
+        {% endif %}
+
+    </div>
+
+    {% else %}
+
+        <div class="empty-state">
+            {% if keyword or selected_category or selected_location or selected_status %}
+                没有找到符合条件的食材。
+            {% else %}
+                这个家庭目前还没有食材记录，可以点击上方“新增食材”添加。
+            {% endif %}
+        </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const sevenDaysLater = new Date(today);
+    sevenDaysLater.setDate(sevenDaysLater.getDate() + 7);
+
+    function parseLocalDate(value) {
+        const parts = value.split("-").map(Number);
+
+        if (parts.length !== 3 || parts.some(Number.isNaN)) {
+            return null;
+        }
+
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    document.querySelectorAll("[data-expiry]").forEach(function (element) {
+        const value = element.dataset.expiry;
+
+        if (!value) {
+            element.textContent = "未设置保质期";
+            element.className = "ingredient-status status-none";
+            return;
+        }
+
+        const expiry = parseLocalDate(value);
+
+        if (!expiry) {
+            element.textContent = "日期异常";
+            element.className = "ingredient-status status-none";
+            return;
+        }
+
+        if (expiry < today) {
+            element.textContent = "已过期";
+            element.className = "ingredient-status status-expired";
+        } else if (expiry <= sevenDaysLater) {
+            element.textContent = "即将过期";
+            element.className = "ingredient-status status-expiring";
+        } else {
+            element.textContent = "正常";
+            element.className = "ingredient-status status-normal";
+        }
+    });
+});
+</script>
+
+{% endblock %}

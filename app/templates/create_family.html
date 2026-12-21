@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}创建家庭 - 小冰家{% endblock %}
+
+{% block content %}
+
+<style>
+.create-family-page {
+    max-width: 560px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 45px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.create-family-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.create-family-icon {
+    font-size: 58px;
+    margin-bottom: 16px;
+}
+
+.create-family-header h1 {
+    color: #2F8F62;
+    font-size: 36px;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+
+.create-family-header p {
+    color: #929b95;
+    font-size: 16px;
+    margin: 0;
+}
+
+.create-family-card {
+    padding: 26px 23px;
+    background: white;
+    border: 1px solid #edf1ed;
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(30,70,45,0.05);
+}
+
+.create-family-label {
+    display: block;
+    color: #34443a;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.create-family-input {
+    width: 100%;
+    padding: 14px 15px;
+    border: 1px solid #e2eae4;
+    border-radius: 13px;
+    outline: none;
+    font-size: 16px;
+    transition: border-color 0.2s;
+}
+
+.create-family-input::placeholder {
+    font-size: 14px;
+}
+
+.create-family-input:focus {
+    border-color: #2F8F62;
+    box-shadow: 0 0 0 3px rgba(47,143,98,0.09);
+}
+
+.create-family-tip {
+    color: #929b95;
+    font-size: 14px;
+    margin-top: 10px;
+    line-height: 1.6;
+}
+
+.create-family-submit {
+    width: 100%;
+    margin-top: 24px;
+    padding: 14px;
+    border: none;
+    border-radius: 13px;
+    background: #2F8F62;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.create-family-submit:hover {
+    background: #267950;
+}
+
+.create-family-back {
+    display: block;
+    text-align: center;
+    margin-top: 23px;
+    color: #929b95;
+    text-decoration: none;
+    font-size: 15px;
+}
+
+.create-family-back:hover {
+    color: #2F8F62;
+}
+
+@media (max-width: 480px) {
+    .create-family-page {
+        padding: 30px 16px;
+    }
+
+    .create-family-card {
+        padding: 23px 18px;
+    }
+}
+</style>
+
+<div class="create-family-page">
+
+    <header class="create-family-header">
+        <div class="create-family-icon">🏠</div>
+        <h1>创建你的家庭</h1>
+        <p>给家庭取一个喜欢的名字，开启共同管理之旅</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="create-family-card">
+
+        <form method="POST">
+
+            <label for="family_name" class="create-family-label">
+                家庭名称
+            </label>
+
+            <input
+                type="text"
+                id="family_name"
+                name="family_name"
+                class="create-family-input"
+                placeholder="例如：小冰家、幸福一家人"
+                maxlength="100"
+                required
+                autofocus
+            >
+
+            <p class="create-family-tip">
+                家庭名称最多100个字符。创建成功后，你将自动成为家庭创建者。
+            </p>
+
+            <button type="submit" class="create-family-submit">
+                创建家庭
+            </button>
+
+        </form>
+
+    </div>
+
+    <a href="{{ url_for('main.choose_family') }}"
+       class="create-family-back">
+        ← 返回上一步
+    </a>
+
+</div>
+
+{% endblock %}

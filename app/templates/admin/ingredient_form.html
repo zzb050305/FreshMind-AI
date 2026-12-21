@@ -1,0 +1,240 @@
+
+{% extends "admin/base.html" %}
+
+{% if ingredient %}
+    {% set page_title = "编辑食材" %}
+{% else %}
+    {% set page_title = "新增食材" %}
+{% endif %}
+
+{% block title %}{{ page_title }} - 小冰家{% endblock %}
+
+{% block content %}
+
+<h1 class="page-heading">{{ page_title }}</h1>
+
+<p class="page-description">
+    当前管理家庭：{{ family.name }}
+</p>
+
+<style>
+    .ingredient-form-panel {
+        max-width: 760px;
+    }
+
+    .ingredient-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .form-group.full {
+        grid-column: 1 / -1;
+    }
+
+    .form-group label {
+        color: #52645a;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid #dce5de;
+        border-radius: 8px;
+        background: #fff;
+        color: #26382f;
+        font-size: 14px;
+        outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        border-color: #65a987;
+    }
+
+    .form-group textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .form-tip {
+        color: #98a49c;
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 22px;
+        flex-wrap: wrap;
+    }
+
+    @media (max-width: 600px) {
+        .ingredient-form {
+            grid-template-columns: 1fr;
+        }
+
+        .form-group.full {
+            grid-column: auto;
+        }
+    }
+</style>
+
+<div class="panel ingredient-form-panel">
+
+    <form method="POST" class="ingredient-form">
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ admin_csrf_token }}"
+        >
+
+        <div class="form-group full">
+            <label for="name">食材名称 *</label>
+            <input
+                id="name"
+                name="name"
+                type="text"
+                maxlength="100"
+                required
+                value="{{ ingredient.name if ingredient else '' }}"
+                placeholder="例如：西红柿"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="category">食材分类 *</label>
+            <select id="category" name="category" required>
+                {% for item in categories %}
+                    <option
+                        value="{{ item }}"
+                        {% if ingredient and ingredient.category == item %}
+                            selected
+                        {% elif not ingredient and item == "其他" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ item }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="storage_location">存放位置 *</label>
+            <select id="storage_location" name="storage_location" required>
+                {% for item in locations %}
+                    <option
+                        value="{{ item }}"
+                        {% if ingredient and ingredient.storage_location == item %}
+                            selected
+                        {% elif not ingredient and item == "冷藏室" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ item }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="quantity">库存数量 *</label>
+            <input
+                id="quantity"
+                name="quantity"
+                type="number"
+                min="0.01"
+                max="100000000"
+                step="0.01"
+                required
+                value="{{ ingredient.quantity if ingredient else '1' }}"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="unit">数量单位 *</label>
+            <select id="unit" name="unit" required>
+                {% for item in units %}
+                    <option
+                        value="{{ item }}"
+                        {% if ingredient and ingredient.unit == item %}
+                            selected
+                        {% elif not ingredient and item == "个" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ item }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="purchase_date">购买日期</label>
+            <input
+                id="purchase_date"
+                name="purchase_date"
+                type="date"
+                value="{{ ingredient.purchase_date.isoformat() if ingredient and ingredient.purchase_date else today }}"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="expiry_date">
+                保质期
+                <span class="form-tip">（选填）</span>
+            </label>
+            <input
+                id="expiry_date"
+                name="expiry_date"
+                type="date"
+                value="{{ ingredient.expiry_date.isoformat() if ingredient and ingredient.expiry_date else '' }}"
+            >
+        </div>
+
+        <div class="form-group full">
+            <label for="remark">备注</label>
+            <textarea
+                id="remark"
+                name="remark"
+                maxlength="2000"
+                placeholder="可以填写品牌、规格或其他说明"
+            >{{ ingredient.remark if ingredient and ingredient.remark else '' }}</textarea>
+        </div>
+
+        <div class="form-group full">
+            <div class="form-actions">
+
+                <button type="submit" class="btn btn-primary">
+                    保存食材
+                </button>
+
+                <a
+                    href="{{ url_for('admin.family_ingredients', family_id=family.id) }}"
+                    class="btn btn-muted"
+                >
+                    返回食材列表
+                </a>
+
+            </div>
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

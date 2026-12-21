@@ -1,0 +1,574 @@
+{% extends "base.html" %}
+
+{% block title %}菜谱推荐 - 小冰家{% endblock %}
+
+{% block content %}
+<div class="app-container ingredient-container">
+
+    <header class="top-header">
+        <div>
+            <h1 style="font-size: 36px; font-weight: 800; color: #2F8F62; margin-bottom: 12px; text-align: left;">
+                今日菜谱
+            </h1>
+            <p style="font-size: 16px; color: #8A9990; margin: 0; text-align: left;">
+                {{ family.name }} · 根据家庭库存智能推荐
+            </p>
+        </div>
+        <a href="{{ url_for('main.index') }}" class="ingredient-back">⌂</a>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- AI 智能菜谱推荐 -->
+    <section class="section-block">
+        <div style="background: linear-gradient(135deg, #EAF5EE, #F5FAF6); border-radius: 16px; padding: 17px; border: 1px solid #DCEDE1;">
+
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                <span style="font-size: 28px;">✨</span>
+                <div>
+                    <h3 style="font-size: 19px; font-weight: 800; color: #2F8F62; margin: 0;">
+                        AI 智能推荐
+                    </h3>
+                    <p style="font-size: 13px; color: #789084; margin: 4px 0 0;">
+                        根据库存和临期食材，为你搭配家常菜
+                    </p>
+                </div>
+            </div>
+
+            <p style="font-size: 14px; color: #52675A; line-height: 1.7; margin: 12px 0;">
+                每次推荐 3 道菜，包含食材用量、详细步骤、预计耗时和推荐理由。优先利用已有食材，缺少的食材会单独标出。
+            </p>
+
+            <div id="aiRecipeMessage"
+                 style="display: none; padding: 10px 12px; margin-bottom: 12px; border-radius: 9px; font-size: 14px; line-height: 1.6;">
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button
+                    type="button"
+                    id="generateAiRecipes"
+                    onclick="generateAiRecipes()"
+                    style="flex: 1; min-width: 130px; border: none; border-radius: 10px; padding: 12px 10px; background: #2F8F62; color: white; font-size: 14px; font-weight: 700; cursor: pointer;">
+                    {% if ai_recipes %}
+                        ✨ 换一批推荐
+                    {% else %}
+                        ✨ 生成 AI 推荐
+                    {% endif %}
+                </button>
+            </div>
+
+            <p id="aiRecipeUpdated"
+               style="font-size: 12px; color: #8A9990; margin: 10px 0 0;">
+                {% if ai_recipe_created_at %}
+                    最近生成：{{ ai_recipe_created_at }}
+                {% else %}
+                    点击按钮后生成推荐，刷新页面不会重复调用 AI。
+                {% endif %}
+            </p>
+        </div>
+
+        <div id="aiRecipeList"
+             style="display: flex; flex-direction: column; gap: 15px; margin-top: 16px;">
+
+            {% if ai_recipes %}
+                {% for recipe in ai_recipes %}
+                <article style="background: #FFFFFF; border: 1px solid #E5EEE7; border-radius: 15px; overflow: hidden; box-shadow: 0 3px 12px rgba(38,56,47,0.04);">
+
+                    <div style="padding: 16px;">
+
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                            <h3 style="font-size: 19px; font-weight: 800; color: #26382F; margin: 0;">
+                                {{ loop.index }}. {{ recipe.name }}
+                            </h3>
+
+                            {% if recipe.missing_count == 0 %}
+                            <span style="flex-shrink: 0; font-size: 12px; padding: 5px 9px; border-radius: 20px; color: #2F8F62; background: #EAF5EE;">
+                                库存可满足
+                            </span>
+                            {% else %}
+                            <span style="flex-shrink: 0; font-size: 12px; padding: 5px 9px; border-radius: 20px; color: #B7791F; background: #FFF5E5;">
+                                缺少 {{ recipe.missing_count }} 种
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <p style="font-size: 14px; color: #718277; line-height: 1.7; margin: 10px 0;">
+                            {{ recipe.description }}
+                        </p>
+
+                        <div style="display: flex; gap: 15px; flex-wrap: wrap; font-size: 13px; color: #718277; margin-bottom: 13px;">
+                            <span>⭐ {{ recipe.difficulty }}</span>
+                            <span>⏱ {{ recipe.cooking_time }} 分钟</span>
+                            <span>🥬 {{ recipe.ingredients|length }} 种食材</span>
+                        </div>
+
+                        {% if recipe.reason %}
+                        <div style="background: #F0F7F1; border-radius: 10px; padding: 11px; margin-bottom: 13px;">
+                            <p style="font-size: 13px; font-weight: 700; color: #2F8F62; margin: 0 0 5px;">
+                                💡 推荐理由
+                            </p>
+                            <p style="font-size: 13px; color: #52675A; line-height: 1.7; margin: 0;">
+                                {{ recipe.reason }}
+                            </p>
+                        </div>
+                        {% endif %}
+
+                        <div style="background: #F7F9F7; border-radius: 10px; padding: 12px; margin-bottom: 13px;">
+                            <p style="font-size: 14px; font-weight: 700; color: #52675A; margin: 0 0 8px;">
+                                🥬 所需食材
+                            </p>
+
+                            {% for ingredient in recipe.ingredients %}
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid #E9EFEA; font-size: 13px;">
+
+                                <span style="color: #52675A; flex: 1;">
+                                    {{ ingredient.name }}
+                                    <span style="color: #8A9990;">
+                                        {{ ingredient.quantity }} {{ ingredient.unit }}
+                                    </span>
+                                </span>
+
+                                {% if ingredient.status == 'sufficient' %}
+                                <span style="color: #2F8F62; white-space: nowrap;">
+                                    ✓ 库存充足
+                                </span>
+                                {% elif ingredient.status == 'optional' %}
+                                <span style="color: #8A9990; white-space: nowrap;">
+                                    可选
+                                </span>
+                                {% else %}
+                                <span style="color: #C17A35; white-space: nowrap;">
+                                    需准备
+                                </span>
+                                {% endif %}
+
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <details style="margin-bottom: 12px;">
+                            <summary style="font-size: 14px; font-weight: 700; color: #2F8F62; cursor: pointer; padding: 5px 0;">
+                                查看详细烹饪步骤
+                            </summary>
+
+                            <div style="padding: 10px 12px; background: #F7F9F7; border-radius: 10px; margin-top: 8px;">
+                                {% for step in recipe.steps %}
+                                <div style="display: flex; gap: 9px; margin-bottom: 12px; align-items: flex-start;">
+                                    <span style="flex-shrink: 0; width: 23px; height: 23px; border-radius: 50%; background: #EAF5EE; color: #2F8F62; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">
+                                        {{ loop.index }}
+                                    </span>
+                                    <p style="font-size: 14px; line-height: 1.8; color: #52675A; margin: 0;">
+                                        {{ step }}
+                                    </p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </details>
+
+                    </div>
+                </article>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- 原有推荐模式 -->
+    <section class="section-block">
+        <div class="section-heading">
+            <h3>选择推荐模式</h3>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
+            {% if mode == 'fridge' %}
+            <a href="{{ url_for('main.recipes', mode='fridge') }}"
+               style="flex: 1; min-width: 130px; text-align: center; padding: 13px 10px; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 700; background: #2F8F62; color: #FFFFFF;">
+                ❄ 冰箱有什么做什么
+            </a>
+            {% else %}
+            <a href="{{ url_for('main.recipes', mode='fridge') }}"
+               style="flex: 1; min-width: 130px; text-align: center; padding: 13px 10px; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 700; background: #EAF5EE; color: #2F8F62;">
+                ❄ 冰箱有什么做什么
+            </a>
+            {% endif %}
+
+            {% if mode == 'smart' %}
+            <a href="{{ url_for('main.recipes', mode='smart') }}"
+               style="flex: 1; min-width: 130px; text-align: center; padding: 13px 10px; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 700; background: #2F8F62; color: #FFFFFF;">
+                ✨ 智能搭配推荐
+            </a>
+            {% else %}
+            <a href="{{ url_for('main.recipes', mode='smart') }}"
+               style="flex: 1; min-width: 130px; text-align: center; padding: 13px 10px; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 700; background: #EAF5EE; color: #2F8F62;">
+                ✨ 智能搭配推荐
+            </a>
+            {% endif %}
+        </div>
+
+        <p style="font-size: 14px; color: #8A9990; margin: 0; line-height: 1.7;">
+            {% if mode == 'fridge' %}
+                优先推荐现有库存充足的菜谱，尽量不需要额外购买食材。
+            {% else %}
+                允许缺少少量主要食材，并为你标出需要购买的食材。
+            {% endif %}
+        </p>
+    </section>
+
+    <!-- 原有菜谱列表 -->
+    <section class="section-block">
+        <div class="section-heading">
+            <h3>
+                {% if mode == 'fridge' %}
+                    冰箱现有食材推荐
+                {% else %}
+                    智能搭配菜谱
+                {% endif %}
+            </h3>
+            <span style="font-size: 14px; color: #8A9990;">
+                共 {{ recipe_list|length }} 道
+            </span>
+        </div>
+
+        {% if recipe_list %}
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+
+            {% for item in recipe_list %}
+            <article style="background: #FFFFFF; border-radius: 16px; overflow: hidden; border: 1px solid #EAF0EA; box-shadow: 0 3px 12px rgba(38, 56, 47, 0.04);">
+
+                {% if item.recipe.image_url %}
+                <img src="{{ item.recipe.image_url }}"
+                     alt="{{ item.recipe.name }}"
+                     loading="lazy"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                     style="width: 100%; height: 180px; object-fit: cover; display: block;">
+
+                <div style="height: 150px; background: #EAF5EE; display: none; align-items: center; justify-content: center; font-size: 48px;">
+                    🍳
+                </div>
+                {% else %}
+                <div style="height: 150px; background: #EAF5EE; display: flex; align-items: center; justify-content: center; font-size: 48px;">
+                    🍳
+                </div>
+                {% endif %}
+
+                <div style="padding: 16px;">
+
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                        <h3 style="font-size: 18px; font-weight: 800; color: #26382F; margin: 0;">
+                            {{ item.recipe.name }}
+                        </h3>
+
+                        {% if item.missing_count == 0 %}
+                        <span style="flex-shrink: 0; font-size: 13px; padding: 5px 9px; border-radius: 20px; color: #2F8F62; background: #EAF5EE;">
+                            库存充足
+                        </span>
+                        {% else %}
+                        <span style="flex-shrink: 0; font-size: 13px; padding: 5px 9px; border-radius: 20px; color: #B7791F; background: #FFF5E5;">
+                            缺少 {{ item.missing_count }} 种
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <p style="font-size: 15px; color: #8A9990; margin: 9px 0 12px; line-height: 1.6;">
+                        {{ item.recipe.description or '一道简单美味的家常菜。' }}
+                    </p>
+
+                    <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: #6F8176; margin-bottom: 14px;">
+                        <span>⭐ {{ item.recipe.difficulty }}</span>
+                        <span>⏱ {{ item.recipe.cooking_time }} 分钟</span>
+                        <span>🥬 已匹配 {{ item.matched_count }} 种食材</span>
+                    </div>
+
+                    {% if item.expiring_count > 0 %}
+                    <div style="padding: 9px 11px; background: #FFF8E8; border-radius: 9px; color: #A66B17; font-size: 14px; margin-bottom: 12px;">
+                        ⏰ 包含 {{ item.expiring_count }} 种临期食材，建议优先使用
+                    </div>
+                    {% endif %}
+
+                    <div style="background: #F5F8F5; border-radius: 10px; padding: 11px 12px; margin-bottom: 14px;">
+                        <p style="font-size: 14px; font-weight: 700; color: #52675A; margin: 0 0 8px;">
+                            食材库存情况
+                        </p>
+
+                        {% for ingredient in item.ingredients %}
+                        <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 4px 0;">
+                            <span style="color: #52675A;">
+                                {{ ingredient.name }}
+                            </span>
+
+                            {% if ingredient.status == 'sufficient' %}
+                            <span style="text-align: right; color: #2F8F62;">
+                                ✓ 库存充足
+                            </span>
+                            {% elif ingredient.status == 'optional' %}
+                            <span style="text-align: right; color: #8A9990;">
+                                按需准备
+                            </span>
+                            {% else %}
+                            <span style="text-align: right; color: #C17A35;">
+                                {{ ingredient.status_text }}
+                            </span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <a href="{{ url_for('main.recipe_detail', recipe_id=item.recipe.id) }}"
+                       style="display: block; width: 100%; text-align: center; padding: 12px; border-radius: 10px; background: #2F8F62; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 700;">
+                        查看制作方法 →
+                    </a>
+
+                </div>
+            </article>
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+        <div class="empty-card ingredient-empty">
+            <div class="empty-icon">🍳</div>
+
+            {% if mode == 'fridge' %}
+            <h4>暂时没有匹配的菜谱</h4>
+            <p>当前库存还不足以制作已有菜谱，可以尝试智能搭配推荐。</p>
+
+            <a href="{{ url_for('main.recipes', mode='smart') }}"
+               class="ingredient-primary-button">
+                ✨ 查看智能搭配推荐
+            </a>
+            {% else %}
+            <h4>暂时没有可推荐的菜谱</h4>
+            <p>先添加一些食材，丰富家庭库存吧。</p>
+
+            <a href="{{ url_for('main.add_ingredient') }}"
+               class="ingredient-primary-button">
+                + 添加食材
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    <nav class="bottom-nav">
+        <a class="nav-item" href="{{ url_for('main.index') }}">
+            <span>🏠</span>
+            首页
+        </a>
+        <a class="nav-item" href="{{ url_for('main.storage_zones') }}">
+            <span>❄️</span>
+            分区
+        </a>
+        <a class="nav-item" href="{{ url_for('main.ingredients') }}">
+            <span>🥬</span>
+            食材
+        </a>
+        <a class="nav-item active" href="{{ url_for('main.recipes') }}">
+            <span>🍳</span>
+            食谱
+        </a>
+        <a class="nav-item" href="{{ url_for('main.profile') }}">
+            <span>👤</span>
+            我的
+        </a>
+    </nav>
+
+</div>
+
+<script>
+async function generateAiRecipes() {
+    const button = document.getElementById("generateAiRecipes");
+    const message = document.getElementById("aiRecipeMessage");
+    const list = document.getElementById("aiRecipeList");
+    const updated = document.getElementById("aiRecipeUpdated");
+
+    if (!button || button.disabled) {
+        return;
+    }
+
+    const hasExisting = list.children.length > 0;
+
+    button.disabled = true;
+    button.textContent = "正在生成，请稍候…";
+    button.style.opacity = "0.65";
+
+    message.style.display = "block";
+    message.style.background = "#EAF5EE";
+    message.style.color = "#2F8F62";
+    message.textContent = "AI 正在根据当前家庭库存搭配菜谱，请不要关闭页面。";
+
+    try {
+        const response = await fetch(
+            "{{ url_for('main.recipe_ai_recommend') }}",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Requested-With": "XMLHttpRequest"
+                },
+                body: JSON.stringify({})
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "生成失败，请稍后重试。");
+        }
+
+        renderAiRecipes(result.recipes);
+
+        updated.textContent = "最近生成：" + result.created_at;
+
+        message.style.background = "#EAF5EE";
+        message.style.color = "#2F8F62";
+        message.textContent = "已为你生成 3 道新菜谱。";
+
+        button.textContent = "✨ 换一批推荐";
+
+    } catch (error) {
+        message.style.background = "#FFF3E8";
+        message.style.color = "#B7791F";
+        message.textContent = error.message || "生成失败，请稍后重试。";
+
+        button.textContent = hasExisting
+            ? "✨ 换一批推荐"
+            : "✨ 重新生成";
+
+    } finally {
+        button.disabled = false;
+        button.style.opacity = "1";
+    }
+}
+
+
+function escapeAiHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[char];
+    });
+}
+
+
+function renderAiRecipes(recipes) {
+    const list = document.getElementById("aiRecipeList");
+
+    if (!Array.isArray(recipes)) {
+        return;
+    }
+
+    list.innerHTML = recipes.map(function(recipe, index) {
+        const ingredients = (recipe.ingredients || []).map(function(item) {
+            let statusHtml = "";
+
+            if (item.status === "sufficient") {
+                statusHtml = '<span style="color:#2F8F62;white-space:nowrap;">✓ 库存充足</span>';
+            } else if (item.status === "optional") {
+                statusHtml = '<span style="color:#8A9990;white-space:nowrap;">可选</span>';
+            } else {
+                statusHtml = '<span style="color:#C17A35;white-space:nowrap;">需准备</span>';
+            }
+
+            return `
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px solid #E9EFEA;font-size:13px;">
+                    <span style="color:#52675A;flex:1;">
+                        ${escapeAiHtml(item.name)}
+                        <span style="color:#8A9990;">
+                            ${escapeAiHtml(item.quantity)} ${escapeAiHtml(item.unit)}
+                        </span>
+                    </span>
+                    ${statusHtml}
+                </div>
+            `;
+        }).join("");
+
+        const steps = (recipe.steps || []).map(function(step, stepIndex) {
+            return `
+                <div style="display:flex;gap:9px;margin-bottom:12px;align-items:flex-start;">
+                    <span style="flex-shrink:0;width:23px;height:23px;border-radius:50%;background:#EAF5EE;color:#2F8F62;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">
+                        ${stepIndex + 1}
+                    </span>
+                    <p style="font-size:14px;line-height:1.8;color:#52675A;margin:0;">
+                        ${escapeAiHtml(step)}
+                    </p>
+                </div>
+            `;
+        }).join("");
+
+        const reasonHtml = recipe.reason
+            ? `
+                <div style="background:#F0F7F1;border-radius:10px;padding:11px;margin-bottom:13px;">
+                    <p style="font-size:13px;font-weight:700;color:#2F8F62;margin:0 0 5px;">💡 推荐理由</p>
+                    <p style="font-size:13px;color:#52675A;line-height:1.7;margin:0;">
+                        ${escapeAiHtml(recipe.reason)}
+                    </p>
+                </div>
+            `
+            : "";
+
+        const missingCount = Number(recipe.missing_count || 0);
+
+        const status = missingCount === 0
+            ? '<span style="flex-shrink:0;font-size:12px;padding:5px 9px;border-radius:20px;color:#2F8F62;background:#EAF5EE;">库存可满足</span>'
+            : `<span style="flex-shrink:0;font-size:12px;padding:5px 9px;border-radius:20px;color:#B7791F;background:#FFF5E5;">缺少 ${missingCount} 种</span>`;
+
+        return `
+            <article style="background:#FFFFFF;border:1px solid #E5EEE7;border-radius:15px;overflow:hidden;box-shadow:0 3px 12px rgba(38,56,47,0.04);">
+                <div style="padding:16px;">
+
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                        <h3 style="font-size:19px;font-weight:800;color:#26382F;margin:0;">
+                            ${index + 1}. ${escapeAiHtml(recipe.name)}
+                        </h3>
+                        ${status}
+                    </div>
+
+                    <p style="font-size:14px;color:#718277;line-height:1.7;margin:10px 0;">
+                        ${escapeAiHtml(recipe.description)}
+                    </p>
+
+                    <div style="display:flex;gap:15px;flex-wrap:wrap;font-size:13px;color:#718277;margin-bottom:13px;">
+                        <span>⭐ ${escapeAiHtml(recipe.difficulty)}</span>
+                        <span>⏱ ${escapeAiHtml(recipe.cooking_time)} 分钟</span>
+                        <span>🥬 ${(recipe.ingredients || []).length} 种食材</span>
+                    </div>
+
+                    ${reasonHtml}
+
+                    <div style="background:#F7F9F7;border-radius:10px;padding:12px;margin-bottom:13px;">
+                        <p style="font-size:14px;font-weight:700;color:#52675A;margin:0 0 8px;">
+                            🥬 所需食材
+                        </p>
+                        ${ingredients}
+                    </div>
+
+                    <details style="margin-bottom:12px;">
+                        <summary style="font-size:14px;font-weight:700;color:#2F8F62;cursor:pointer;padding:5px 0;">
+                            查看详细烹饪步骤
+                        </summary>
+
+                        <div style="padding:10px 12px;background:#F7F9F7;border-radius:10px;margin-top:8px;">
+                            ${steps}
+                        </div>
+                    </details>
+
+                </div>
+            </article>
+        `;
+    }).join("");
+}
+</script>
+
+{% endblock %}

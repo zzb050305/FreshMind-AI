@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}小冰家管理后台{% endblock %}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                "Microsoft YaHei", sans-serif;
+            background: #f4f7f5;
+            color: #26382f;
+        }
+
+        .admin-header {
+            height: 64px;
+            background: #ffffff;
+            border-bottom: 1px solid #e5ece7;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+        }
+
+        .admin-brand {
+            font-size: 19px;
+            font-weight: 700;
+            color: #27865a;
+        }
+
+        .admin-header-right {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 14px;
+        }
+
+        .admin-header a {
+            color: #36835d;
+            text-decoration: none;
+        }
+
+        .admin-layout {
+            display: flex;
+            min-height: calc(100vh - 64px);
+        }
+
+        .admin-sidebar {
+            width: 220px;
+            background: #ffffff;
+            border-right: 1px solid #e5ece7;
+            padding: 24px 14px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-title {
+            padding: 0 12px;
+            margin-bottom: 15px;
+            color: #9aa79f;
+            font-size: 12px;
+        }
+
+        .sidebar-link {
+            display: block;
+            padding: 12px 14px;
+            margin-bottom: 6px;
+            color: #52645a;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 14px;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            color: #258657;
+            background: #eaf5ee;
+        }
+
+        .admin-main {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .page-heading {
+            margin: 0 0 22px;
+            font-size: 23px;
+        }
+
+        .page-description {
+            margin: -12px 0 24px;
+            color: #839087;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 26px;
+        }
+
+        .stat-card,
+        .panel {
+            background: #ffffff;
+            border: 1px solid #e8eee9;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .stat-label {
+            color: #839087;
+            font-size: 13px;
+        }
+
+        .stat-number {
+            margin-top: 12px;
+            font-size: 28px;
+            font-weight: 700;
+            color: #27865a;
+        }
+
+        .panel {
+            margin-bottom: 22px;
+            overflow-x: auto;
+        }
+
+        .panel-heading {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 18px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 620px;
+        }
+
+        th, td {
+            padding: 13px 12px;
+            text-align: left;
+            border-bottom: 1px solid #edf1ee;
+            font-size: 14px;
+        }
+
+        th {
+            color: #839087;
+            font-weight: 500;
+            background: #fafcfb;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .status-active {
+            background: #e7f5ec;
+            color: #27865a;
+        }
+
+        .status-disabled {
+            background: #fff0ee;
+            color: #c65b50;
+        }
+
+        .status-admin {
+            background: #edf0ff;
+            color: #5965b3;
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 7px;
+            padding: 8px 13px;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #27865a;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #fff0ee;
+            color: #bd5147;
+        }
+
+        .btn-muted {
+            background: #edf1ee;
+            color: #52645a;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 9px;
+            margin-bottom: 18px;
+        }
+
+        .search-form input {
+            width: 280px;
+            max-width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #dce5de;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        .search-form input:focus {
+            border-color: #65a987;
+        }
+
+        .pagination {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .pagination a,
+        .pagination span {
+            padding: 7px 11px;
+            border-radius: 6px;
+            background: #f1f5f2;
+            color: #52645a;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .pagination .current {
+            background: #27865a;
+            color: white;
+        }
+
+        .flash-message {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .flash-success {
+            background: #e7f5ec;
+            color: #27865a;
+        }
+
+        .flash-danger {
+            background: #fff0ee;
+            color: #bd5147;
+        }
+
+        .flash-warning {
+            background: #fff6df;
+            color: #92702b;
+        }
+
+        .empty-state {
+            padding: 35px 10px;
+            text-align: center;
+            color: #98a49c;
+        }
+
+        @media (max-width: 1100px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 700px) {
+            .admin-header {
+                padding: 0 15px;
+            }
+
+            .admin-brand {
+                font-size: 16px;
+            }
+
+            .admin-header-right {
+                gap: 10px;
+                font-size: 12px;
+            }
+
+            .admin-layout {
+                display: block;
+            }
+
+            .admin-sidebar {
+                width: 100%;
+                display: flex;
+                gap: 5px;
+                padding: 10px;
+                overflow-x: auto;
+                border-right: 0;
+                border-bottom: 1px solid #e5ece7;
+            }
+
+            .sidebar-title {
+                display: none;
+            }
+
+            .sidebar-link {
+                white-space: nowrap;
+                margin: 0;
+                padding: 10px 12px;
+            }
+
+            .admin-main {
+                padding: 20px 14px;
+            }
+
+            .page-heading {
+                font-size: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 15px;
+            }
+
+            .stat-number {
+                font-size: 24px;
+            }
+
+            .search-form input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header class="admin-header">
+    <div class="admin-brand">小冰家 · 管理后台</div>
+
+    <div class="admin-header-right">
+        <span>{{ current_user.username }}</span>
+        <a href="{{ url_for('main.index') }}">返回用户端</a>
+    </div>
+</header>
+
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="sidebar-title">管理中心</div>
+
+        <a
+            class="sidebar-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}"
+            href="{{ url_for('admin.dashboard') }}"
+        >📊 后台首页</a>
+
+        <a
+            class="sidebar-link {% if request.endpoint == 'admin.users' or request.endpoint == 'admin.toggle_user' %}active{% endif %}"
+            href="{{ url_for('admin.users') }}"
+        >👤 用户管理</a>
+
+        <a
+            class="sidebar-link {% if request.endpoint == 'admin.families' %}active{% endif %}"
+            href="{{ url_for('admin.families') }}"
+        >🏡 家庭管理</a>
+    </aside>
+
+    <main class="admin-main">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+</body>
+</html>

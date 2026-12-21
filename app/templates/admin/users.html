@@ -1,0 +1,123 @@
+
+{% extends "admin/base.html" %}
+
+{% block title %}用户管理 - 小冰家{% endblock %}
+
+{% block content %}
+
+<h1 class="page-heading">用户管理</h1>
+<p class="page-description">查看注册用户，并管理普通用户账号状态。</p>
+
+<div class="panel">
+
+    <form class="search-form" method="GET">
+        <input
+            type="text"
+            name="keyword"
+            value="{{ keyword }}"
+            placeholder="搜索用户名或邮箱"
+        >
+        <button type="submit" class="btn btn-primary">搜索</button>
+
+        {% if keyword %}
+            <a href="{{ url_for('admin.users') }}" class="btn btn-muted">重置</a>
+        {% endif %}
+    </form>
+
+    {% if pagination.items %}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>用户名</th>
+                <th>邮箱</th>
+                <th>权限</th>
+                <th>账号状态</th>
+                <th>注册时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for user in pagination.items %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email }}</td>
+
+                <td>
+                    {% if user.is_super_admin %}
+                        <span class="status status-admin">超级管理员</span>
+                    {% else %}
+                        <span class="status">普通用户</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if user.is_active %}
+                        <span class="status status-active">正常</span>
+                    {% else %}
+                        <span class="status status-disabled">已禁用</span>
+                    {% endif %}
+                </td>
+
+                <td>{{ user.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+
+                <td>
+                    {% if user.is_super_admin %}
+                        <span class="status status-admin">不可操作</span>
+                    {% else %}
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'admin.toggle_user',
+                                user_id=user.id,
+                                keyword=keyword,
+                                page=pagination.page
+                            ) }}"
+                            onsubmit="return confirm('确定要执行此操作吗？');"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ admin_csrf_token }}"
+                            >
+
+                            {% if user.is_active %}
+                                <button type="submit" class="btn btn-danger">
+                                    禁用账号
+                                </button>
+                            {% else %}
+                                <button type="submit" class="btn btn-primary">
+                                    恢复账号
+                                </button>
+                            {% endif %}
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="pagination">
+        {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.users', page=pagination.prev_num, keyword=keyword) }}">上一页</a>
+        {% endif %}
+
+        <span class="current">
+            第 {{ pagination.page }} / {{ pagination.pages or 1 }} 页
+        </span>
+
+        {% if pagination.has_next %}
+            <a href="{{ url_for('admin.users', page=pagination.next_num, keyword=keyword) }}">下一页</a>
+        {% endif %}
+    </div>
+
+    {% else %}
+        <div class="empty-state">没有找到符合条件的用户。</div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

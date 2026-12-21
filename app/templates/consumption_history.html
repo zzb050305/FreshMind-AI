@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}消耗历史 - 小冰家{% endblock %}
+
+{% block content %}
+<div class="app-container ingredient-container">
+
+    <header class="top-header">
+        <div>
+            <h1 style="font-size: 36px; font-weight: 800; color: #2F8F62; margin-bottom: 12px;">
+                消耗历史
+            </h1>
+            <p style="font-size: 16px; color: #8A9990; margin: 0;">
+                {{ family.name }} · 家庭食材消耗记录
+            </p>
+        </div>
+
+        <a href="{{ url_for('main.ingredients') }}" class="ingredient-back">←</a>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="ingredient-summary">
+        <div>
+            <span style="font-size: 16px;">历史记录</span>
+            <strong style="font-size: 24px;">{{ records|length }} 条</strong>
+            <p style="margin: 5px 0 0; color: #8A9990; font-size: 15px;">
+                记录家庭成员的食材消耗情况
+            </p>
+        </div>
+        <div class="ingredient-summary-icon">📋</div>
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <h3 style="font-size: 18px;">全部消耗记录</h3>
+        </div>
+
+        {% if records %}
+            <div class="ingredient-list">
+                {% for record in records %}
+                    <div class="ingredient-card">
+
+                        <div class="ingredient-card-main">
+                            <div class="ingredient-card-icon">🥬</div>
+
+                            <div class="ingredient-card-info">
+                                <h3 style="font-size: 18px;">{{ record.ingredient_name }}</h3>
+
+                                <p style="font-size: 15px;">
+                                    消耗数量：
+                                    <strong>
+                                        {{ format_quantity(record.quantity) }}
+                                        {{ record.unit }}
+                                    </strong>
+                                </p>
+
+                                <p style="font-size: 15px;">
+                                    操作成员：{{ record.user.username }}
+                                </p>
+
+                                <p style="font-size: 15px;">
+                                    消耗时间：
+                                    {{ record.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                </p>
+
+                                {% if record.remark %}
+                                    <p style="color: #8A9990; font-size: 14px;">
+                                        备注：{{ record.remark }}
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid #EAF5EE;">
+                            <span style="color: #2F8F62; font-size: 14px;">
+                                <strong>已记录</strong>
+                            </span>
+                        </div>
+
+                    </div>
+                {% endfor %}
+            </div>
+
+        {% else %}
+            <div class="empty-card">
+                <div style="font-size: 42px; margin-bottom: 12px;">📋</div>
+                <h3 style="font-size: 18px;">还没有消耗记录</h3>
+                <p style="font-size: 15px;">记录食材消耗后，就可以在这里查看历史。</p>
+
+                <a href="{{ url_for('main.ingredients') }}" class="ingredient-primary-button">
+                    返回食材列表
+                </a>
+            </div>
+        {% endif %}
+    </section>
+
+    <nav class="bottom-nav">
+        <a class="nav-item" href="{{ url_for('main.index') }}">
+            <span>🏠</span>
+            首页
+        </a>
+        <a class="nav-item" href="{{ url_for('main.storage_zones') }}">
+            <span>❄️</span>
+            分区
+        </a>
+        <a class="nav-item active" href="{{ url_for('main.ingredients') }}">
+            <span>🥬</span>
+            食材
+        </a>
+        <a class="nav-item" href="{{ url_for('main.recipes') }}">
+            <span>🍳</span>
+            食谱
+        </a>
+        <a class="nav-item" href="{{ url_for('main.profile') }}">
+            <span>👤</span>
+            我的
+        </a>
+    </nav>
+
+</div>
+{% endblock %}

@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+
+{% block title %}待采购清单 - 小冰家{% endblock %}
+
+{% block content %}
+<div class="app-container ingredient-container">
+
+    <style>
+        .shopping-item-purchased {
+            color: #2F8F62;
+        }
+
+        .shopping-item-unpurchased {
+            color: #65736B;
+        }
+    </style>
+
+    <header class="top-header">
+        <div>
+            <h1 style="font-size: 36px; font-weight: 800; color: #2F8F62; margin-bottom: 12px;">
+                待采购清单
+            </h1>
+            <p style="font-size: 16px; color: #8A9990; margin: 0;">
+                {{ family.name }} · 记录需要购买的食材
+            </p>
+        </div>
+
+        <a href="{{ url_for('main.index') }}" class="ingredient-back">←</a>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="ingredient-summary">
+        <div>
+            <span style="font-size: 16px;">待采购项目</span>
+            <strong style="font-size: 24px;">
+                {{ shopping_items|length }}
+            </strong>
+        </div>
+        <div class="ingredient-summary-icon">🛒</div>
+    </section>
+
+    <!-- 手动添加采购项目 -->
+    <section class="section-block">
+        <div class="section-heading">
+            <h3>添加采购项目</h3>
+        </div>
+
+        <form
+            method="POST"
+            action="{{ url_for('shopping.add_manual_shopping_item') }}"
+            class="ingredient-form"
+        >
+            <div class="mb-3">
+                <label class="form-label">食材名称</label>
+                <input
+                    type="text"
+                    name="ingredient_name"
+                    class="form-control"
+                    maxlength="100"
+                    placeholder="例如：西红柿、鸡蛋、牛奶"
+                    required
+                >
+            </div>
+
+            <div class="row g-2">
+                <div class="col-7">
+                    <label class="form-label">需要购买的数量</label>
+                    <input
+                        type="number"
+                        name="quantity"
+                        class="form-control"
+                        min="0.0001"
+                        max="100000000"
+                        step="0.0001"
+                        placeholder="请输入数量"
+                        required
+                    >
+                </div>
+
+                <div class="col-5">
+                    <label class="form-label">单位</label>
+                    <select name="unit" class="form-select" required>
+                        {% for unit in units %}
+                        <option value="{{ unit }}" {% if unit == '个' %}selected{% endif %}>
+                            {{ unit }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <button
+                type="submit"
+                class="ingredient-primary-button"
+                style="border: none; margin-top: 18px; width: 100%;"
+            >
+                + 添加到采购清单
+            </button>
+        </form>
+    </section>
+
+    <!-- 采购项目 -->
+    <section class="section-block">
+
+        <div class="section-heading">
+            <h3>采购项目</h3>
+            <a href="{{ url_for('main.recipes') }}" class="ingredient-add-link">
+                返回菜谱
+            </a>
+        </div>
+
+        {% if shopping_items %}
+
+        <div class="ingredient-list">
+
+            {% for item in shopping_items %}
+
+            <article class="ingredient-card">
+
+                <div class="ingredient-card-icon">🛒</div>
+
+                <div class="ingredient-card-info">
+
+                    <h4 style="font-size: 18px; margin-bottom: 8px;">
+                        {{ item.ingredient_name }}
+                    </h4>
+
+                    <p style="font-size: 15px; margin-bottom: 8px;">
+                        需要购买：
+                        <strong style="color: #2F8F62;">
+                            {{ format_quantity(item.quantity) }} {{ item.unit }}
+                        </strong>
+                    </p>
+
+                    <div class="ingredient-meta" style="font-size: 14px;">
+                        <span>
+                            {% if item.recipe %}
+                                🍳 {{ item.recipe.name }}
+                            {% else %}
+                                ✏️ 手动添加
+                            {% endif %}
+                        </span>
+
+                        <span>
+                            📅 {{ item.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </span>
+                    </div>
+
+                    <!-- 购买状态 -->
+                    <form
+                        method="POST"
+                        action="{{ url_for('shopping.toggle_shopping_item', item_id=item.id) }}"
+                        style="margin-top: 14px;"
+                    >
+                        <label
+                            class="{% if item.is_purchased %}shopping-item-purchased{% else %}shopping-item-unpurchased{% endif %}"
+                            style="
+                                display: flex;
+                                align-items: center;
+                                gap: 9px;
+                                cursor: pointer;
+                                font-size: 15px;
+                                font-weight: 600;
+                            "
+                        >
+                            <input
+                                type="checkbox"
+                                name="is_purchased"
+                                value="1"
+                                {% if item.is_purchased %}checked{% endif %}
+                                onchange="this.form.submit()"
+                                style="
+                                    width: 19px;
+                                    height: 19px;
+                                    accent-color: #2F8F62;
+                                "
+                            >
+                            {% if item.is_purchased %}
+                                已购买
+                            {% else %}
+                                已购买，勾选办理入库
+                            {% endif %}
+                        </label>
+                    </form>
+
+                    <!-- 已购买后显示入库表单 -->
+                    {% if item.is_purchased %}
+
+                    <div
+                        style="
+                            margin-top: 16px;
+                            padding: 16px;
+                            background: #F2F8F3;
+                            border-radius: 12px;
+                        "
+                    >
+                        <h5 style="font-size: 16px; font-weight: 700; color: #2F8F62; margin-bottom: 14px;">
+                            确认入库
+                        </h5>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('shopping.purchase_shopping_item', item_id=item.id) }}"
+                        >
+
+                            <div class="mb-3">
+                                <label class="form-label">实际入库数量</label>
+                                <input
+                                    type="number"
+                                    name="actual_quantity"
+                                    class="form-control"
+                                    min="0.0001"
+                                    max="100000000"
+                                    step="0.0001"
+                                    value="{{ format_quantity(item.quantity) }}"
+                                    required
+                                >
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">实际单位</label>
+                                <select name="actual_unit" class="form-select" required>
+                                    {% for unit in units %}
+                                    <option
+                                        value="{{ unit }}"
+                                        {% if unit == item.unit %}selected{% endif %}
+                                    >
+                                        {{ unit }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">食材分类</label>
+                                <select name="category" class="form-select" required>
+                                    {% for category in categories %}
+                                    <option
+                                        value="{{ category }}"
+                                        {% if category == '其他' %}selected{% endif %}
+                                    >
+                                        {{ category }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">存放位置</label>
+                                <select name="storage_location" class="form-select" required>
+                                    {% for location in locations %}
+                                    <option
+                                        value="{{ location }}"
+                                        {% if location == '冷藏室' %}selected{% endif %}
+                                    >
+                                        {{ location }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">购买日期</label>
+                                <input
+                                    type="date"
+                                    name="purchase_date"
+                                    class="form-control"
+                                    value="{{ today }}"
+                                    required
+                                >
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    保质期日期
+                                    <span style="color: #8A9990; font-weight: normal;">
+                                        （选填）
+                                    </span>
+                                </label>
+                                <input
+                                    type="date"
+                                    name="expiry_date"
+                                    class="form-control"
+                                    min="{{ today }}"
+                                >
+                                <small style="color: #8A9990;">
+                                    不确定保质期时可以留空，之后也可以在食材管理中修改。
+                                </small>
+                            </div>
+
+                            <button
+                                type="submit"
+                                class="ingredient-primary-button"
+                                style="width: 100%; border: none;"
+                                onclick="return confirm('确认将该食材加入家庭库存，并从采购清单中移除吗？');"
+                            >
+                                确认入库
+                            </button>
+
+                        </form>
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="ingredient-card-actions">
+                    <form
+                        method="POST"
+                        action="{{ url_for('shopping.delete_shopping_item', item_id=item.id) }}"
+                        onsubmit="return confirm('确定要从待采购清单中移除「{{ item.ingredient_name }}」吗？');"
+                    >
+                        <button type="submit" class="ingredient-delete-button">
+                            移除
+                        </button>
+                    </form>
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-card ingredient-empty">
+            <div class="empty-icon">🛒</div>
+
+            <h4 style="font-size: 18px;">
+                待采购清单还是空的
+            </h4>
+
+            <p style="font-size: 15px;">
+                可以手动添加需要购买的食材，也可以从菜谱详情页添加缺少的食材。
+            </p>
+
+            <a
+                href="{{ url_for('main.recipes') }}"
+                class="ingredient-primary-button"
+            >
+                查看菜谱
+            </a>
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    <nav class="bottom-nav">
+        <a class="nav-item" href="{{ url_for('main.index') }}">
+            <span>🏠</span>
+            首页
+        </a>
+
+        <a class="nav-item" href="{{ url_for('main.storage_zones') }}">
+            <span>❄️</span>
+            分区
+        </a>
+
+        <a class="nav-item" href="{{ url_for('main.ingredients') }}">
+            <span>🥬</span>
+            食材
+        </a>
+
+        <a class="nav-item active" href="{{ url_for('main.recipes') }}">
+            <span>🍳</span>
+            食谱
+        </a>
+
+        <a class="nav-item" href="{{ url_for('main.profile') }}">
+            <span>👤</span>
+            我的
+        </a>
+    </nav>
+
+</div>
+{% endblock %}

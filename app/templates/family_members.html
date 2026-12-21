@@ -1,0 +1,511 @@
+{% extends "base.html" %}
+
+{% block title %}家庭成员 - 小冰家{% endblock %}
+
+{% block content %}
+
+<style>
+.family-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 110px;
+    color: #333;
+}
+
+.family-header {
+    margin-bottom: 24px;
+}
+
+.family-back {
+    display: inline-block;
+    color: #2F8F62;
+    text-decoration: none;
+    font-size: 15px;
+    margin-bottom: 18px;
+}
+
+.family-header h1 {
+    font-size: 36px;
+    font-weight: 800;
+    margin: 0 0 12px;
+    color: #2F8F62;
+}
+
+.family-header p {
+    color: #929b95;
+    margin: 0;
+    font-size: 16px;
+}
+
+.family-section {
+    margin-bottom: 28px;
+}
+
+.family-section-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #303b34;
+    margin: 0 0 14px;
+}
+
+.family-card {
+    padding: 22px;
+    background: white;
+    border: 1px solid #edf1ed;
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(30,70,45,0.04);
+}
+
+.family-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.family-icon {
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #EAF5EE;
+    border-radius: 16px;
+    font-size: 27px;
+}
+
+.family-name {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 6px;
+    color: #34443a;
+}
+
+.family-subtitle {
+    font-size: 14px;
+    color: #929b95;
+    margin: 0;
+}
+
+.family-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid #f0f2f0;
+}
+
+.family-stat {
+    padding: 13px;
+    border-radius: 14px;
+    background: #F6FAF7;
+}
+
+.family-stat-label {
+    display: block;
+    color: #929b95;
+    font-size: 14px;
+    margin-bottom: 7px;
+}
+
+.family-stat-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: #2F8F62;
+}
+
+.invite-code {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    background: #F6FAF7;
+}
+
+.invite-code-info {
+    min-width: 0;
+}
+
+.invite-code-info small {
+    display: block;
+    color: #929b95;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.invite-code-info strong {
+    color: #2F8F62;
+    font-size: 20px;
+    letter-spacing: 1px;
+    overflow-wrap: anywhere;
+}
+
+.copy-btn {
+    border: none;
+    background: #2F8F62;
+    color: white;
+    border-radius: 10px;
+    padding: 9px 15px;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.copy-btn:hover {
+    background: #267b52;
+}
+
+.invite-tip {
+    color: #929b95;
+    font-size: 14px;
+    line-height: 1.7;
+    margin: 12px 0 0;
+}
+
+.member-list {
+    overflow: hidden;
+    background: white;
+    border: 1px solid #edf1ed;
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(30,70,45,0.04);
+}
+
+.member-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    border-bottom: 1px solid #f0f2f0;
+}
+
+.member-item:last-child {
+    border-bottom: none;
+}
+
+.member-avatar {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #EAF5EE;
+    color: #2F8F62;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.member-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.member-info strong {
+    display: block;
+    font-size: 16px;
+    color: #34443a;
+    margin-bottom: 5px;
+}
+
+.member-info small {
+    color: #9aa39d;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.member-role {
+    color: #2F8F62;
+    background: #EAF5EE;
+    border-radius: 20px;
+    padding: 6px 11px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 35px 15px;
+    color: #929b95;
+    font-size: 15px;
+}
+
+.empty-state-icon {
+    font-size: 38px;
+    margin-bottom: 12px;
+}
+
+.empty-state strong {
+    color: #34443a;
+    display: block;
+    margin-bottom: 8px;
+    font-size: 18px;
+}
+
+.empty-state p {
+    font-size: 15px;
+}
+
+@media (max-width: 480px) {
+    .family-page {
+        padding: 20px 14px 110px;
+    }
+
+    .family-card {
+        padding: 18px;
+    }
+
+    .member-item {
+        padding: 15px;
+    }
+}
+</style>
+
+<div class="family-page">
+
+    <!-- 返回入口 -->
+    <a href="{{ url_for('main.profile') }}" class="family-back">
+        ← 返回个人中心
+    </a>
+
+    <!-- 页面标题 -->
+    <header class="family-header">
+        <h1>家庭成员</h1>
+        <p>管理你的家庭，一起守护每一份食材</p>
+    </header>
+
+    {% if family %}
+
+    <!-- 家庭信息 -->
+    <section class="family-section">
+
+        <div class="family-card">
+
+            <div class="family-info">
+
+                <div class="family-icon">🏡</div>
+
+                <div>
+                    <h3 class="family-name">
+                        {{ family.name }}
+                    </h3>
+
+                    <p class="family-subtitle">
+                        一起管理家庭食材，让生活更有条理
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="family-stats">
+
+                <div class="family-stat">
+                    <span class="family-stat-label">家庭成员</span>
+                    <span class="family-stat-value">
+                        {{ member_count }} 人
+                    </span>
+                </div>
+
+                <div class="family-stat">
+                    <span class="family-stat-label">我的身份</span>
+                    <span class="family-stat-value">
+                        {% if membership %}
+                            {{ '创建者' if membership.role == 'owner'
+                               else '管理员' if membership.role == 'admin'
+                               else '普通成员' }}
+                        {% else %}
+                            暂无
+                        {% endif %}
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- 邀请家庭成员 -->
+    <section class="family-section">
+
+        <h3 class="family-section-title">邀请家庭成员</h3>
+
+        <div class="family-card">
+
+            <div class="invite-code">
+
+                <div class="invite-code-info">
+                    <small>家庭邀请码</small>
+
+                    <strong id="inviteCode">
+                        {{ family.invite_code }}
+                    </strong>
+                </div>
+
+                <button type="button"
+                        class="copy-btn"
+                        onclick="copyInviteCode()">
+                    复制邀请码
+                </button>
+
+            </div>
+
+            <p class="invite-tip">
+                将邀请码分享给家人，方便后续加入你的家庭。
+            </p>
+
+        </div>
+
+    </section>
+
+    <!-- 家庭成员列表 -->
+    <section class="family-section">
+
+        <h3 class="family-section-title">
+            家庭成员（{{ member_count }}）
+        </h3>
+
+        <div class="member-list">
+
+            {% for member in members %}
+
+            <div class="member-item">
+
+                <div class="member-avatar">
+                    {{ member.user.username[0] | upper }}
+                </div>
+
+                <div class="member-info">
+
+                    <strong>
+                        {{ member.user.username }}
+                    </strong>
+
+                    <small>
+                        {{ member.user.email }}
+                    </small>
+
+                </div>
+
+                <span class="member-role">
+                    {{ '创建者' if member.role == 'owner'
+                       else '管理员' if member.role == 'admin'
+                       else '成员' }}
+                </span>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+                暂时还没有家庭成员
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    {% else %}
+
+    <!-- 尚未加入家庭 -->
+    <section class="family-section">
+
+        <div class="family-card">
+
+            <div class="empty-state">
+
+                <div class="empty-state-icon">🏡</div>
+
+                <strong>暂未加入家庭</strong>
+
+                <p>加入家庭后，就可以在这里管理家庭成员。</p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+</div>
+
+<script>
+function copyInviteCode() {
+    const codeElement = document.getElementById("inviteCode");
+
+    if (!codeElement) {
+        return;
+    }
+
+    const code = codeElement.innerText.trim();
+
+    if (navigator.clipboard && window.isSecureContext) {
+
+        navigator.clipboard.writeText(code)
+            .then(function () {
+                alert("邀请码已复制！");
+            })
+            .catch(function () {
+                fallbackCopy(code);
+            });
+
+    } else {
+        fallbackCopy(code);
+    }
+}
+
+function fallbackCopy(code) {
+
+    const input = document.createElement("textarea");
+
+    input.value = code;
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+
+    document.body.appendChild(input);
+
+    input.select();
+
+    try {
+        document.execCommand("copy");
+        alert("邀请码已复制！");
+    } catch (error) {
+        alert("复制失败，请手动复制邀请码。");
+    }
+
+    input.remove();
+}
+</script>
+
+<!-- 底部导航 -->
+<nav class="bottom-nav">
+
+    <a class="nav-item" href="{{ url_for('main.index') }}">
+        <span>🏠</span>首页
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.storage_zones') }}">
+        <span>❄️</span>分区
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.ingredients') }}">
+        <span>🥬</span>食材
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.recipes') }}">
+        <span>🍳</span>食谱
+    </a>
+
+    <a class="nav-item active" href="{{ url_for('main.profile') }}">
+        <span>👤</span>我的
+    </a>
+
+</nav>
+
+{% endblock %}

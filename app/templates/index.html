@@ -1,0 +1,332 @@
+
+{% extends "base.html" %}
+
+{% block title %}首页 - 小冰家{% endblock %}
+
+{% block content %}
+
+<div class="app-container">
+
+    <header class="top-header">
+        <div>
+            <h1 style="font-size: 36px; font-weight: 800; color: #2F8F62; margin-bottom: 12px; text-align: left;">
+                欢迎来到小冰家
+            </h1>
+
+            <h2 style="font-size: 22px; font-weight: 700; color: #333; margin-bottom: 0;">
+                你好，{{ current_user.username if current_user.is_authenticated else '朋友' }}
+                👋
+            </h2>
+        </div>
+
+        <div class="avatar">
+            {{ current_user.username[0] if current_user.is_authenticated else '家' }}
+        </div>
+    </header>
+
+    <section class="ai-card">
+        <div class="ai-content">
+            <div class="ai-label" style="
+                font-family: 'Microsoft YaHei', sans-serif;
+                font-size: 28px;
+                font-weight: 700;
+                font-style: normal;
+                letter-spacing: 0;
+                line-height: 1.5;
+                color: #FFFFFF;
+                -webkit-text-fill-color: #FFFFFF;
+                -webkit-text-stroke: 0;
+                text-stroke: 0;
+                margin-bottom: 16px;
+                text-align: left;
+            ">
+                ✦ AI 智能管家
+            </div>
+
+            <h2>今天想吃点什么？</h2>
+            <p>让我帮你看看冰箱里有什么好食材。</p>
+
+            <a
+                class="ai-button"
+                href="{{ url_for('main.ai_chat') }}"
+                style="text-decoration: none;"
+            >
+                和我聊聊 <span>→</span>
+            </a>
+        </div>
+
+        <div class="ai-illustration">🥬</div>
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <h3>家庭食材概览</h3>
+            <a href="{{ url_for('main.ingredients') }}" style="color: var(--primary); font-size: 14px; text-decoration: none;">
+                全部库存 →
+            </a>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon green">🥦</div>
+                <div class="stat-number">{{ total_count }}</div>
+                <div class="stat-label">食材总数</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon orange">⏰</div>
+                <div class="stat-number">{{ expiring_count }}</div>
+                <div class="stat-label">即将过期</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon red">⚠️</div>
+                <div class="stat-number">{{ expired_count }}</div>
+                <div class="stat-label">已经过期</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 库存不足提醒 -->
+    <section class="section-block">
+        <div class="section-heading">
+            <h3>库存不足提醒</h3>
+            <a href="{{ url_for('main.ingredients') }}" style="color: var(--primary); font-size: 14px; text-decoration: none;">
+                管理库存 →
+            </a>
+        </div>
+
+        {% if low_stock_ingredients %}
+            <div class="empty-card">
+                <div class="empty-icon">⚠️</div>
+                <h4>有 {{ low_stock_ingredients|length }} 种食材库存不足</h4>
+                <p>以下食材剩余数量小于或等于 1，请及时补充。</p>
+
+                <div style="margin-top: 18px; text-align: left;">
+                    {% for ingredient in low_stock_ingredients %}
+                        <div style="padding: 12px 0; border-bottom: 1px solid #EAF0EA;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                                <strong style="color: #26382F; font-size: 15px;">
+                                    {{ ingredient.name }}
+                                </strong>
+
+                                <span style="color: #D9534F; font-size: 14px; font-weight: 600; white-space: nowrap;">
+                                    库存不足
+                                </span>
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; color: #8A9990; font-size: 14px;">
+                                <span>{{ ingredient.storage_location }}</span>
+                                <span>
+                                    剩余 {{ format_quantity(ingredient.quantity) }} {{ ingredient.unit }}
+                                </span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <a
+                    href="{{ url_for('main.ingredients') }}"
+                    class="ingredient-primary-button"
+                    style="margin-top: 18px;"
+                >
+                    管理食材
+                </a>
+            </div>
+        {% else %}
+            <div class="empty-card">
+                <div class="empty-icon">🌿</div>
+                <h4>目前没有库存不足的食材</h4>
+                <p>所有食材库存都高于提醒标准，继续保持哦。</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <h3>快捷功能</h3>
+        </div>
+
+        <div class="quick-grid">
+            <a
+                class="quick-item"
+                href="{{ url_for('main.ingredient_photo') }}"
+                style="text-decoration: none; color: inherit;"
+            >
+                <div class="quick-icon">📷</div>
+                <span>食材识别</span>
+            </a>
+
+            <a
+                class="quick-item"
+                href="{{ url_for('main.receipt_ocr') }}"
+                style="text-decoration: none; color: inherit;"
+            >
+                <div class="quick-icon">🧾</div>
+                <span>小票识别</span>
+            </a>
+
+            <a class="quick-item" href="{{ url_for('main.add_ingredient') }}" style="text-decoration: none; color: inherit;">
+                <div class="quick-icon">➕</div>
+                <span>添加食材</span>
+            </a>
+
+            <a class="quick-item" href="{{ url_for('shopping.shopping_list') }}" style="text-decoration: none; color: inherit;">
+                <div class="quick-icon">🛒</div>
+                <span>待采购清单</span>
+            </a>
+        </div>
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <h3>今日优先食用</h3>
+            <a href="{{ url_for('main.ingredients') }}" style="color: var(--primary); font-size: 14px; text-decoration: none;">
+                查看全部 →
+            </a>
+        </div>
+
+        {% if priority_ingredients %}
+            <div class="empty-card">
+                <div class="empty-icon">🥗</div>
+                <h4>这些食材记得优先食用</h4>
+                <p>根据保质期自动排序，建议优先处理最早到期的食材。</p>
+
+                <div style="margin-top: 18px; text-align: left;">
+                    {% for ingredient in priority_ingredients %}
+                        <div style="padding: 12px 0; border-bottom: 1px solid #EAF0EA;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                                <strong style="color: #26382F; font-size: 15px;">
+                                    {{ ingredient.name }}
+                                </strong>
+
+                                {% if ingredient.expiry_date < today %}
+                                    {% set overdue_days = (today - ingredient.expiry_date).days %}
+                                    <span style="color: #D9534F; font-size: 14px; font-weight: 600; white-space: nowrap;">
+                                        已过期 {{ overdue_days }} 天
+                                    </span>
+                                {% elif ingredient.expiry_date == today %}
+                                    <span style="color: #E58A32; font-size: 14px; font-weight: 600; white-space: nowrap;">
+                                        今天到期
+                                    </span>
+                                {% else %}
+                                    {% set remaining_days = (ingredient.expiry_date - today).days %}
+                                    <span style="color: #E58A32; font-size: 14px; font-weight: 600; white-space: nowrap;">
+                                        还有 {{ remaining_days }} 天到期
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; color: #8A9990; font-size: 14px;">
+                                <span>
+                                    {{ ingredient.storage_location }}
+                                    · {{ format_quantity(ingredient.quantity) }} {{ ingredient.unit }}
+                                </span>
+                                <span>
+                                    到期日期：{{ ingredient.expiry_date.strftime('%Y-%m-%d') }}
+                                </span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <a
+                    href="{{ url_for('main.ingredients') }}"
+                    class="ingredient-primary-button"
+                    style="margin-top: 18px;"
+                >
+                    管理食材
+                </a>
+            </div>
+        {% elif total_count > 0 %}
+            <div class="empty-card">
+                <div class="empty-icon">🌿</div>
+                <h4>目前没有临近过期的食材</h4>
+                <p>家里的食材状态良好，记得定期检查保质期哦。</p>
+                <a
+                    href="{{ url_for('main.ingredients') }}"
+                    class="ingredient-primary-button"
+                >
+                    查看全部食材
+                </a>
+            </div>
+        {% else %}
+            <div class="empty-card">
+                <div class="empty-icon">🥗</div>
+                <h4>冰箱还没有食材</h4>
+                <p>添加你的第一份食材，开始管理家庭库存吧。</p>
+                <a
+                    href="{{ url_for('main.add_ingredient') }}"
+                    class="ingredient-primary-button"
+                >
+                    + 添加第一份食材
+                </a>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <h3>我的冰箱</h3>
+            <a href="{{ url_for('main.ingredients') }}" style="color: var(--primary); font-size: 14px; text-decoration: none;">
+                管理冰箱 →
+            </a>
+        </div>
+
+        <div class="fridge-grid">
+            <div class="fridge-item">
+                <span>❄️</span>
+                <div>
+                    <strong>冷藏室</strong>
+                    <small>{{ fridge_count }} 份食材</small>
+                </div>
+            </div>
+
+            <div class="fridge-item">
+                <span>🧊</span>
+                <div>
+                    <strong>冷冻室</strong>
+                    <small>{{ freezer_count }} 份食材</small>
+                </div>
+            </div>
+
+            <div class="fridge-item">
+                <span>🌾</span>
+                <div>
+                    <strong>常温区</strong>
+                    <small>{{ room_count }} 份食材</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<nav class="bottom-nav">
+    <a class="nav-item active" href="{{ url_for('main.index') }}">
+        <span>🏠</span>
+        首页
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.storage_zones') }}">
+        <span>❄️</span>
+        分区
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.ingredients') }}">
+        <span>🥬</span>
+        食材
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.recipes') }}">
+        <span>🍳</span>
+        食谱
+    </a>
+
+    <a class="nav-item" href="{{ url_for('main.profile') }}">
+        <span>👤</span>
+        我的
+    </a>
+</nav>
+
+{% endblock %}

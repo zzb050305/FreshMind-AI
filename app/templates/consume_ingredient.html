@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}记录食材消耗 - 小冰家{% endblock %}
+
+{% block content %}
+<div class="app-container ingredient-container">
+
+    <header class="top-header">
+        <div>
+            <h1 style="font-size: 36px; font-weight: 800; color: #2F8F62; margin-bottom: 12px;">
+                记录食材消耗
+            </h1>
+            <p style="font-size: 16px; color: #8A9990; margin: 0;">
+                {{ family.name }} · 更新家庭库存
+            </p>
+        </div>
+
+        <a href="{{ url_for('main.ingredients') }}" class="ingredient-back">←</a>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="ingredient-summary">
+        <div>
+            <span style="font-size: 16px;">当前食材</span>
+            <strong style="font-size: 18px;">{{ ingredient.name }}</strong>
+            <p style="margin: 5px 0 0; color: #8A9990; font-size: 15px;">
+                剩余库存：
+                {{ format_quantity(ingredient.quantity) }}
+                {{ ingredient.unit }}
+            </p>
+        </div>
+        <div class="ingredient-summary-icon">🥬</div>
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <h3 style="font-size: 18px;">填写消耗信息</h3>
+        </div>
+
+        <div class="empty-card" style="text-align: left; padding: 22px;">
+
+            <form method="POST"
+                  action="{{ url_for('main.consume_ingredient', ingredient_id=ingredient.id) }}">
+
+                <div class="mb-3">
+                    <label for="quantity" class="form-label" style="font-weight: 600; font-size: 16px;">
+                        本次消耗数量
+                    </label>
+
+                    <input
+                        type="number"
+                        class="form-control"
+                        id="quantity"
+                        name="quantity"
+                        min="0.0001"
+                        max="{{ format_quantity(ingredient.quantity) }}"
+                        step="0.0001"
+                        placeholder="请输入消耗数量"
+                        required
+                        style="font-size: 16px;"
+                    >
+
+                    <small style="color: #8A9990; font-size: 14px;">
+                        单位：{{ ingredient.unit }}，最多可消耗
+                        {{ format_quantity(ingredient.quantity) }} {{ ingredient.unit }}
+                        <br>
+                        数量最多保留四位小数。
+                    </small>
+                </div>
+
+                <div class="mb-4">
+                    <label for="remark" class="form-label" style="font-weight: 600; font-size: 16px;">
+                        消耗备注（选填）
+                    </label>
+
+                    <textarea
+                        class="form-control"
+                        id="remark"
+                        name="remark"
+                        rows="3"
+                        maxlength="500"
+                        placeholder="例如：今天做饭使用"
+                        style="font-size: 16px;"
+                    ></textarea>
+                </div>
+
+                <button
+                    type="submit"
+                    class="ingredient-primary-button"
+                    style="width: 100%; border: none; cursor: pointer;"
+                >
+                    确认消耗
+                </button>
+
+            </form>
+
+            <a
+                href="{{ url_for('main.ingredients') }}"
+                style="display: block; text-align: center; margin-top: 18px; color: #8A9990; text-decoration: none; font-size: 15px;"
+            >
+                取消，返回食材列表
+            </a>
+
+        </div>
+    </section>
+
+    <nav class="bottom-nav">
+        <a class="nav-item" href="{{ url_for('main.index') }}">
+            <span>🏠</span>
+            首页
+        </a>
+        <a class="nav-item" href="{{ url_for('main.storage_zones') }}">
+            <span>❄️</span>
+            分区
+        </a>
+        <a class="nav-item active" href="{{ url_for('main.ingredients') }}">
+            <span>🥬</span>
+            食材
+        </a>
+        <a class="nav-item" href="{{ url_for('main.recipes') }}">
+            <span>🍳</span>
+            食谱
+        </a>
+        <a class="nav-item" href="{{ url_for('main.profile') }}">
+            <span>👤</span>
+            我的
+        </a>
+    </nav>
+
+</div>
+{% endblock %}
